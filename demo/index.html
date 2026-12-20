@@ -143,6 +143,8 @@
         cursor: pointer;
       }
 
+      select.demo-btn { color-scheme: dark; }
+
       .demo-btn:hover {
         border-color: var(--accent);
       }
@@ -232,7 +234,13 @@
             </p>
           </div>
           <div class="demo-toolbar">
-            <button class="demo-btn" id="btn-accent">Switch Accent</button>
+            <select class="demo-btn" id="theme-select" aria-label="Graph theme">
+              <option value="astrolabe">Astrolabe</option>
+              <option value="rpg">RPG</option>
+              <option value="holy-graph">Holy Graph</option>
+              <option value="cyber">Cyber</option>
+              <option value="minimal">Minimal</option>
+            </select>
             <button class="demo-btn" id="btn-transparent">Toggle Transparent</button>
             <button class="demo-btn" id="btn-focus">Focus ft_transcendence</button>
           </div>
@@ -242,8 +250,7 @@
           <project-graph
             id="portfolio-graph"
             src="../projects.json"
-            accent-color="#c9a46c"
-            bg-color="#08090c"
+            theme="astrolabe"
             initial-view="graph"
           ></project-graph>
         </div>
@@ -283,12 +290,9 @@
     <script type="module" src="/src/index.ts"></script>
     <script type="module">
       const graph = document.getElementById('portfolio-graph');
-      const accents = ['#c9a46c', '#d6ad73', '#a98961', '#e1c698', '#d97706'];
-      let accentIdx = 0;
-
-      document.getElementById('btn-accent').addEventListener('click', () => {
-        accentIdx = (accentIdx + 1) % accents.length;
-        graph.setAttribute('accent-color', accents[accentIdx]);
+      const themeSelect = document.getElementById('theme-select');
+      themeSelect.addEventListener('change', () => {
+        graph.setAttribute('theme', themeSelect.value);
       });
 
       document

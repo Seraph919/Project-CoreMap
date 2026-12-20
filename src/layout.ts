@@ -1,3 +1,4 @@
+import { ASTROLABE_CENTER_Z, type GraphLayout } from './themes';
 import type {
   ComputedNode,
   FilterState,
@@ -83,14 +84,14 @@ interface WorkingNode {
  * Keep configured radii for normal graphs; expand only overcrowded automatic
  * rings and move subsequent rings by the same extra clearance.
  */
-export function resolveGraphRings(data: ProjectGraphData): RingDefinition[] {
+export function resolveGraphRings(data: ProjectGraphData, layout: GraphLayout = 'circle'): RingDefinition[] {
   const sorted = [...(data.rings ?? [])].sort((a, b) => a.radius - b.radius);
   let expansion = 0;
   return sorted.map(ring => {
     const nodes = data.nodes.filter(node => node.ringId === ring.id && !node.position);
     const count = nodes.length;
     const clearance = nodes.some(node => node.featured) ? 3.5 : 2.7;
-    const required = count > 1 ? clearance / (2 * Math.sin(Math.PI / count)) : 0;
+    const required = count > 1 ? clearance / (2 * Math.sin(layout === 'fan' ? 1.28 / (count - 1) : Math.PI / count)) : 0;
     const shifted = ring.radius + expansion;
     const radius = Math.max(shifted, required);
     expansion += radius - shifted;
@@ -103,7 +104,7 @@ export function resolveGraphRings(data: ProjectGraphData): RingDefinition[] {
  * Ring order encodes progression; angular ordering and phased slot placement keep
  * related projects close while spreading branches evenly across the wheel.
  */
-export function computeGraphLayout(data: ProjectGraphData, resolvedRings = resolveGraphRings(data)): ComputedNode[] {
+export function computeGraphLayout(data: ProjectGraphData, resolvedRings = resolveGraphRings(data), layout: GraphLayout = 'circle'): ComputedNode[] {
   const sortedRings = [...resolvedRings].sort((a, b) => a.radius - b.radius);
   const ringsById = new Map(sortedRings.map(ring => [ring.id, ring]));
   const maxRingRadius = Math.max(8, ...sortedRings.map(ring => ring.radius));
@@ -153,46 +154,85 @@ export function computeGraphLayout(data: ProjectGraphData, resolvedRings = resol
       return;
     }
     radius = Math.max(radius, .001);
-    const phase = -Math.PI / 2 + rank * golden;
+    if (layout === 'fan') {
+      const arcRadius = radius + ASTROLABE_CENTER_Z;
+      const count = group.length;
+      const angleOf = (other: WorkingNode) => Math.atan2(other.pos[0], ASTROLABE_CENTER_Z - other.pos[2]);
+      const ordered = group.map(node => {
+        const neighbors = node.neighbors.map(id => byId.get(id)).filter((other): other is WorkingNode =>
+          !!other && placed.has(other.node.id) && Math.hypot(other.pos[0], other.pos[2]) > .05);
+        const desired = neighbors.length
+          ? neighbors.reduce((sum, other) => sum + angleOf(other), 0) / neighbors.length
+          : 0;
+        return { node, desired };
+      }).sort((a, b) => a.desired - b.desired || a.node.node.id.localeCompare(b.node.node.id));
+      // Branches maintain their lanes; converging dependencies move toward the shared spine.
+      const halfSpan = count === 1 ? 0 : count === 2 ? Math.min(.98, .57 + radius * .023) : 1.30;
+      const step = count > 1 ? 2 * halfSpan / (count - 1) : 0;
+      const single = count === 1 ? Math.max(-1.12, Math.min(1.12, ordered[0].desired)) : 0;
+      const previous = working.filter(node => placed.has(node.node.id));
+      let best = Infinity, shift = 0;
+      for (let k = -4; k <= 4; k++) {
+        const offset = k * .035;
+        let score = Math.abs(k) * .09;
+        for (let i = 0; i < count; i++) {
+          const angle = single - halfSpan + i * step + offset;
+          const x = Math.sin(angle) * arcRadius;
+          const z = ASTROLABE_CENTER_Z - Math.cos(angle) * arcRadius;
+          score += Math.abs(angle - ordered[i].desired) * .7;
+          for (const other of previous) {
+            const dx = x - other.pos[0], dz = z - other.pos[2];
+            score += Math.max(0, 3.2 - Math.hypot(dx, dz)) ** 2 * 10;
+            if (Math.abs(dz) < 2.1) score += Math.max(0, 5 - Math.abs(dx)) * .3;
+          }
+        }
+        if (score < best) { best = score; shift = offset; }
+      }
+      ordered.forEach(({ node }, i) => {
+        const angle = single - halfSpan + i * step + shift;
+        node.pos = [Math.sin(angle) * arcRadius, 0, ASTROLABE_CENTER_Z - Math.cos(angle) * arcRadius];
+        placed.add(node.node.id);
+      });
+      return;
+    }
+    const phase = Math.PI / 5 + (rank - 1) * golden;
+    const count = group.length;
+    const step = tau / count;
+    const first = phase;
     const ordered = group.map(node => ({
       node, angle: affinity(node, phase + hashString(node.node.id) * tau),
     })).sort((a, b) => a.angle - b.angle || a.node.node.id.localeCompare(b.node.node.id));
-    const step = tau / ordered.length;
-    // Search rotations of evenly spaced slots, rewarding real edge affinity,
-    // a stagger between consecutive rings, and clearance from pinned/other nodes.
     let bestScore = Infinity;
-    let bestAngle = phase;
+    let bestAngle = first;
+    let bestShift = 0;
     const previous = working.filter(node => placed.has(node.node.id));
-    for (let k = 0; k < 96; k++) {
-      const rotation = phase + k / 96 * tau;
-      let score = 0;
-      for (let i = 0; i < ordered.length; i++) {
-        const entry = ordered[i];
-        const angle = rotation + i * step;
-        const x = Math.cos(angle) * radius, z = Math.sin(angle) * radius;
-        score += angularDistance(angle, entry.angle) * .85;
-        // Prevent single-node progression rings from collapsing onto one spoke.
-        score += angularDistance(angle, phase + i * step) * .65;
-        for (const other of previous) {
-          const dx = x - other.pos[0], dz = z - other.pos[2];
-          const distance = Math.hypot(dx, dz);
-          const clearance = entry.node.node.featured || other.node.featured ? 3.5 : 2.7;
-          score += Math.max(0, clearance - distance) ** 2 * 12;
-          // At overview scale labels need extra horizontal room on nearby rows.
-          if (Math.abs(dz) < 2.3) score += Math.max(0, 7 - Math.abs(dx)) * .25;
-          // Distribute sparse progression rings around the wheel, not along one ray.
-          if (Math.hypot(other.pos[0], other.pos[2]) > .05) {
-            score += Math.max(0, .55 - angularDistance(angle, Math.atan2(other.pos[2], other.pos[0]))) * .75;
+    // Restrict rotations to a small neighborhood of the staggered slots:
+    // affinity chooses which project occupies a slot, not the shape of the graph.
+    for (let shift = 0; shift < count; shift += Math.max(1, Math.floor(count / 48))) {
+      for (let k = -4; k <= 4; k++) {
+        const rotation = first + k * .045;
+        let score = Math.abs(k) * .12;
+        for (let i = 0; i < count; i++) {
+          const entry = ordered[(i + shift) % count];
+          const angle = rotation + i * step;
+          const x = Math.cos(angle) * radius, z = Math.sin(angle) * radius;
+          score += angularDistance(angle, entry.angle) * .55;
+          for (const other of previous) {
+            const dx = x - other.pos[0], dz = z - other.pos[2];
+            const clearance = entry.node.node.featured || other.node.featured ? 3.5 : 2.7;
+            score += Math.max(0, clearance - Math.hypot(dx, dz)) ** 2 * 12;
+            if (Math.abs(dz) < 2.3) score += Math.max(0, 6 - Math.abs(dx)) * .35;
           }
         }
+        if (score < bestScore) { bestScore = score; bestAngle = rotation; bestShift = shift; }
       }
-      if (score < bestScore) { bestScore = score; bestAngle = rotation; }
     }
-    ordered.forEach(({ node }, index) => {
-      const angle = bestAngle + index * step;
+    for (let i = 0; i < count; i++) {
+      const { node } = ordered[(i + bestShift) % count];
+      const angle = bestAngle + i * step;
       node.pos = [Math.cos(angle) * radius, 0, Math.sin(angle) * radius];
       placed.add(node.node.id);
-    });
+    }
   };
 
   sortedRings.forEach((ring, index) => {
@@ -205,7 +245,7 @@ export function computeGraphLayout(data: ProjectGraphData, resolvedRings = resol
   let cursor = 0, tier = 0;
   while (cursor < outer.length) {
     const radius = maxRingRadius + 4.2 + tier * 4.2;
-    const capacity = Math.max(1, Math.floor(tau * radius / 5.5));
+    const capacity = Math.max(1, Math.floor((layout === 'fan' ? 2.56 : tau) * radius / 5.5));
     const group = outer.slice(cursor, cursor + capacity);
     placeRing(group, radius, sortedRings.length + tier);
     cursor += group.length;

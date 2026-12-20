@@ -15,8 +15,7 @@ import type {
 } from './types';
 import { ProjectGraphUI } from './ui';
 
-const DEFAULT_ACCENT = '#c9a46c';
-const DEFAULT_BG = '#08090c';
+import { resolveThemeName, THEME_PRESETS } from './themes';
 
 /**
  * Framework-agnostic `<project-graph>` Custom Element powered by Shadow DOM,
@@ -24,7 +23,7 @@ const DEFAULT_BG = '#08090c';
  */
 export class ProjectGraphElement extends HTMLElement {
   public static get observedAttributes(): string[] {
-    return ['src', 'accent-color', 'bg-color', 'transparent', 'initial-view'];
+    return ['src', 'theme', 'accent-color', 'bg-color', 'transparent', 'initial-view'];
   }
 
   private readonly shadow: ShadowRoot;
@@ -190,6 +189,7 @@ export class ProjectGraphElement extends HTMLElement {
     if (name === 'src' && newValue) {
       void this.loadFromSrc(newValue);
     } else if (
+      name === 'theme' ||
       name === 'accent-color' ||
       name === 'bg-color' ||
       name === 'transparent'
@@ -197,6 +197,7 @@ export class ProjectGraphElement extends HTMLElement {
       const theme = this.readTheme();
       this.ui?.setTheme(theme);
       this.scene?.setTheme(theme);
+      if (this.rawData && name === 'theme') this.hydrateData(this.rawData);
     } else if (name === 'initial-view') {
       this.setView(newValue === 'list' ? 'list' : 'graph');
     }
@@ -234,9 +235,12 @@ export class ProjectGraphElement extends HTMLElement {
   // ---------------------------------------------------------------------------
 
   private readTheme(): GraphTheme {
+    const name = resolveThemeName(this.getAttribute('theme'));
+    const preset = THEME_PRESETS[name];
     return {
-      accentColor: this.getAttribute('accent-color')?.trim() || DEFAULT_ACCENT,
-      bgColor: this.getAttribute('bg-color')?.trim() || DEFAULT_BG,
+      name,
+      accentColor: this.getAttribute('accent-color')?.trim() || preset.accent,
+      bgColor: this.getAttribute('bg-color')?.trim() || preset.background,
       transparent: this.hasAttribute('transparent'),
     };
   }
@@ -277,8 +281,9 @@ export class ProjectGraphElement extends HTMLElement {
     }
 
     this.ui?.setStatus(null);
-    const layoutRings = resolveGraphRings(data);
-    this.computedNodes = computeGraphLayout(data, layoutRings);
+    const layout = THEME_PRESETS[this.readTheme().name].layout;
+    const layoutRings = resolveGraphRings(data, layout);
+    this.computedNodes = computeGraphLayout(data, layoutRings, layout);
     const validEdges = filterValidEdges(this.computedNodes, data.edges ?? []);
 
     this.scene?.setGraphData(layoutRings, this.computedNodes, validEdges);

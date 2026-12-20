@@ -52,7 +52,7 @@ export function PortfolioGraph({ data }: { data: ProjectGraphData }) {
   return (
     <project-graph
       ref={ref}
-      accent-color="#c9a46c"
+      theme="astrolabe"
       transparent
       style={{ width: '100%', height: '640px' }}
     />
@@ -67,8 +67,9 @@ export function PortfolioGraph({ data }: { data: ProjectGraphData }) {
 | Attribute | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
 | `src` | `string` | — | URL or relative path to your `projects.json` file. |
-| `accent-color` | `string` | `#c9a46c` | Primary metallic accent for UI controls and rim lighting. Sector jewels retain their category colors. |
-| `bg-color` | `string` | `#08090c` | Canvas background hex color (ignored when `transparent` is set). |
+| `theme` | `"astrolabe" \| "rpg" \| "holy-graph" \| "cyber" \| "minimal"` | `rpg` | Visual preset. Switch live without fetching project data. |
+| `accent-color` | `string` | Theme default | Override the UI accent and rim lighting. Nodes retain preset colors. |
+| `bg-color` | `string` | Theme default | Canvas background hex color (ignored when `transparent` is set). |
 | `transparent` | `boolean` | `false` | Renders WebGL with `alpha: true` so your portfolio background shows through. |
 | `initial-view` | `"graph" \| "list"` | `"graph"` | Starting display mode (useful for defaulting to `"list"` on mobile). |
 
@@ -153,3 +154,17 @@ npm install
 npm run dev      # Opens demo/index.html with HMR
 npm run build    # Typechecks and builds dist/project-graph.js + dist/index.d.ts
 ```
+
+### Built-in visual themes
+
+| Theme | Layout | Appearance |
+| --- | --- | --- |
+| `astrolabe` | Upward fan | Etched celestial arcs, luminous dependency paths and ivory project glyphs |
+| `rpg` (default) | Circular | Bronze sockets, jewels and gold paths |
+| `holy-graph` | Circular | Cyan progress rings and glass panels |
+| `cyber` | Circular | Neon hexes, radar ticks, animated circuit traces |
+| `minimal` | Circular | Warm-neutral canvas, ink dots, clean panels |
+
+Set or change the attribute with `graph.setAttribute('theme', 'cyber')`.
+The current data, filters and selection are retained. Changing between fan and circular layouts fits the new layout when no project is selected.
+Explicit `accent-color` and `bg-color` attributes override preset defaults. Explicit node coordinates remain unchanged in every theme.

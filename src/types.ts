@@ -101,7 +101,10 @@ export interface FilterState {
 /**
  * Visual theme tokens passed into the 3D scene and Shadow DOM CSS variables.
  */
+export type GraphThemeName = 'astrolabe' | 'rpg' | 'holy-graph' | 'cyber' | 'minimal';
+
 export interface GraphTheme {
+  name: GraphThemeName;
   accentColor: string;
   bgColor: string;
   transparent: boolean;

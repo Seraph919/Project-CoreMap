@@ -1,9 +1,10 @@
 import { formatCategoryLabel } from './layout';
-import { jewelColor } from './wheel';
+import { THEME_PRESETS, themeCategoryColor } from './themes';
 import type {
   ComputedNode,
   FilterState,
   GraphTheme,
+  GraphThemeName,
   GraphViewMode,
   ProjectNode,
 } from './types';
@@ -62,7 +63,7 @@ export function getComponentStyles(): string {
       min-height: 480px;
       font-family: var(--pg-font);
       color: var(--pg-text);
-      background: radial-gradient(ellipse at 50% 47%, color-mix(in srgb, var(--pg-bg) 94%, #746248), var(--pg-bg) 72%);
+      background: radial-gradient(ellipse at 50% 47%, color-mix(in srgb, var(--pg-bg) 94%, var(--pg-accent)), var(--pg-bg) 72%);
       overflow: hidden;
       box-sizing: border-box;
       border-radius: inherit;
@@ -595,7 +596,7 @@ export function getComponentStyles(): string {
     }
 
     :host([transparent]) .pg-list-view {
-      background: #0e1116;
+      background: var(--pg-surface);
     }
 
     .pg-list-view[hidden] {
@@ -719,6 +720,116 @@ export function getComponentStyles(): string {
       font-size: 14px;
     }
 
+    /* Presets share layout and interaction styles; only visual tokens change. */
+    .pg-shell:not([data-theme="rpg"]) {
+      --pg-serif: var(--pg-font);
+      --pg-forged: var(--pg-surface);
+      --pg-bevel: none;
+      --pg-radius: 6px;
+    }
+    .pg-shell:not([data-theme="rpg"]) :is(.pg-pill, .pg-toggle-btn, .pg-btn-secondary, .pg-badge, .pg-close-btn) {
+      background: var(--pg-surface);
+      color: var(--pg-text-muted);
+      border-color: var(--pg-border);
+      box-shadow: none;
+      border-radius: var(--pg-radius);
+    }
+    .pg-shell:not([data-theme="rpg"]) :is(.pg-pill.is-active, .pg-toggle-btn.is-active, .pg-badge.is-completed) {
+      background: color-mix(in srgb, var(--pg-accent) 14%, var(--pg-surface));
+      color: var(--pg-accent);
+      border-color: var(--pg-accent);
+    }
+    .pg-shell:not([data-theme="rpg"]) :is(.pg-pill, .pg-toggle-btn, .pg-close-btn):hover {
+      color: var(--pg-text);
+      border-color: var(--pg-accent);
+    }
+    .pg-shell:not([data-theme="rpg"]) :is(.pg-description, .pg-tech-pill, .pg-drawer-title, .pg-card-title, .pg-node-label) {
+      color: var(--pg-text);
+      text-shadow: none;
+    }
+    .pg-shell:not([data-theme="rpg"]) :is(.pg-ring-label, .pg-drawer-role) {
+      color: var(--pg-text-muted);
+      text-shadow: none;
+    }
+    .pg-shell:not([data-theme="rpg"]) :is(.pg-drawer, .pg-card) {
+      border-radius: var(--pg-radius);
+      box-shadow: 0 12px 30px #0002;
+    }
+    .pg-shell:not([data-theme="rpg"]) .pg-drawer-header {
+      background: var(--pg-surface);
+      border: 0;
+      border-bottom: 1px solid var(--pg-border);
+      box-shadow: none;
+    }
+    .pg-shell:not([data-theme="rpg"]) .pg-node-label.is-featured { border-color: var(--pg-border); }
+    .pg-shell:not([data-theme="rpg"]) :is(.pg-node-label.is-hovered, .pg-node-label.is-selected, .pg-node-label:focus-visible) {
+      background: var(--pg-surface);
+      border-color: var(--pg-accent);
+      box-shadow: none;
+    }
+    .pg-shell:not([data-theme="rpg"]) .pg-tech-list { border-color: var(--pg-border); }
+    .pg-shell:not([data-theme="rpg"]) .pg-tech-pill::before { content: '·'; font-size: 13px; }
+    .pg-shell:not([data-theme="rpg"]) .pg-btn-primary {
+      background: var(--pg-accent);
+      border: 1px solid var(--pg-accent);
+      color: var(--pg-bg);
+      box-shadow: none;
+    }
+    .pg-shell:not([data-theme="rpg"]) .pg-pill::before { transform: none; border-radius: 50%; border: 0; }
+
+    .pg-shell[data-theme="astrolabe"] {
+      --pg-radius: 0px;
+      font-family: var(--pg-font);
+    }
+    .pg-shell[data-theme="astrolabe"] :is(.pg-controls, .pg-view-toggle, .pg-camera-controls) {
+      background: transparent; border: 0; border-bottom: 1px solid var(--pg-border);
+    }
+    .pg-shell[data-theme="astrolabe"] .pg-drawer { border: 0; box-shadow: none; background: var(--pg-bg); }
+    .pg-shell[data-theme="astrolabe"] .pg-drawer-header { background: transparent; border-bottom-color: var(--pg-accent); }
+    .pg-shell[data-theme="astrolabe"] .pg-drawer-title { font-size: 23px; font-weight: 500; letter-spacing: .12em; }
+    .pg-shell[data-theme="astrolabe"] .pg-node-label {
+      font-size: 10px; font-weight: 500; letter-spacing: .055em;
+      text-transform: none; padding: 1px 3px; border: 1px solid transparent;
+      background: color-mix(in srgb, var(--pg-bg) 70%, transparent);
+      color: #dce1e6; text-shadow: 0 1px 4px #000;
+    }
+    .pg-shell[data-theme="astrolabe"] .pg-node-label.is-featured { border-color: transparent; }
+    .pg-shell[data-theme="astrolabe"] .pg-node-label.is-progress { color: #8692a4; }
+    .pg-shell[data-theme="astrolabe"] :is(.pg-node-label.is-selected, .pg-node-label.is-hovered, .pg-node-label:focus-visible) {
+      color: #fff; border-bottom-color: var(--pg-accent); background: var(--pg-bg);
+    }
+    .pg-shell[data-theme="astrolabe"] .pg-ring-label { color: var(--pg-accent); }
+
+    .pg-shell[data-theme="holy-graph"] { --pg-radius: 12px; }
+    .pg-shell[data-theme="holy-graph"] :is(.pg-controls, .pg-view-toggle, .pg-camera-controls, .pg-drawer, .pg-card) {
+      background: color-mix(in srgb, var(--pg-surface) 84%, transparent);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 6px 25px #0004;
+    }
+    .pg-shell[data-theme="holy-graph"] :is(.pg-drawer-title, .pg-card-title, .pg-node-label) { text-transform: none; letter-spacing: 0; }
+
+    .pg-shell[data-theme="cyber"] {
+      --pg-radius: 0px;
+      font-family: var(--pg-font);
+    }
+    .pg-shell[data-theme="cyber"] :is(.pg-controls, .pg-view-toggle, .pg-camera-controls, .pg-drawer, .pg-card) {
+      border-top: 1px solid var(--pg-accent);
+      background: linear-gradient(135deg, #10243b, var(--pg-surface) 45%);
+    }
+    .pg-shell[data-theme="cyber"] .pg-node-label { letter-spacing: .07em; }
+    .pg-shell[data-theme="cyber"] .pg-pill::before { border-radius: 0; clip-path: polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%); }
+    .pg-shell[data-theme="cyber"] .pg-drawer-title { letter-spacing: .08em; font-weight: 500; }
+
+    .pg-shell[data-theme="minimal"] { --pg-radius: 8px; }
+    .pg-shell[data-theme="minimal"] .pg-select { color-scheme: light; }
+    .pg-shell[data-theme="minimal"] :is(.pg-node-label, .pg-card-title, .pg-drawer-title, .pg-ring-label) { text-transform: none; letter-spacing: 0; }
+    .pg-shell[data-theme="minimal"] .pg-node-label { background: color-mix(in srgb, var(--pg-bg) 92%, transparent); font-size: 11px; font-weight: 500; }
+    .pg-shell[data-theme="minimal"] .pg-card { border-top: 1px solid var(--pg-border); }
+    .pg-shell[data-theme="minimal"] .pg-drawer-header { padding: 20px 16px 14px; }
+    .pg-shell[data-theme="minimal"] .pg-pill::before { box-shadow: none; }
+    .pg-shell[data-theme="minimal"] .pg-btn-primary { color: white; }
+    .pg-shell[data-theme="minimal"] .pg-card-link:hover { color: white; }
+
     /* Mobile bottom sheet & responsive adjustments */
     @container (max-width: 780px) {
       .pg-controls { flex: 1 1 100%; }
@@ -792,6 +903,8 @@ export class ProjectGraphUI {
     technology: 'all',
   };
   private allNodes: ComputedNode[] = [];
+  private themeName: GraphThemeName = 'rpg';
+  private selectedProject: ProjectNode | null = null;
 
   constructor(shadow: ShadowRoot, callbacks: UICallbacks) {
     this.shadow = shadow;
@@ -879,6 +992,13 @@ export class ProjectGraphUI {
     const host = this.shadow.host as HTMLElement;
     host.style.setProperty('--pg-accent', theme.accentColor);
     host.style.setProperty('--pg-bg', theme.bgColor);
+    this.themeName = theme.name;
+    this.stageEl.parentElement!.dataset.theme = theme.name;
+    const preset = THEME_PRESETS[theme.name];
+    for (const [key, value] of Object.entries({ surface: preset.surface, 'surface-strong': preset.surface, border: preset.border, text: preset.text, 'text-muted': preset.muted, font: preset.font })) {
+      host.style.setProperty('--pg-' + key, value);
+    }
+    if (this.selectedProject) this.setSelectedProject(this.selectedProject);
   }
 
   public setStatus(message: string | null): void {
@@ -929,6 +1049,7 @@ export class ProjectGraphUI {
   }
 
   public setSelectedProject(project: ProjectNode | null): void {
+    this.selectedProject = project;
     if (!project) {
       const restoreFocus = this.drawerEl.contains(this.shadow.activeElement);
       this.drawerEl.classList.remove('is-open');
@@ -938,7 +1059,7 @@ export class ProjectGraphUI {
       return;
     }
 
-    const categoryColor = jewelColor(project.category);
+    const categoryColor = themeCategoryColor(this.themeName, project.category);
     this.drawerEl.style.setProperty('--pg-category-color', categoryColor);
     this.drawerTitle.textContent = project.title;
     this.drawerRole.textContent = project.role;
@@ -1096,7 +1217,7 @@ export class ProjectGraphUI {
         btn.classList.add('is-active');
       }
       btn.dataset.category = slug;
-      if (slug !== 'all') btn.style.setProperty('--pg-category-color', jewelColor(slug));
+      if (slug !== 'all') btn.style.setProperty('--pg-category-color', themeCategoryColor(this.themeName, slug));
       btn.setAttribute('aria-pressed', String(this.filter.category === slug));
       btn.textContent = label;
       btn.addEventListener('click', () => {
@@ -1164,7 +1285,7 @@ export class ProjectGraphUI {
     for (const node of nodes) {
       const card = document.createElement('article');
       card.className = 'pg-card';
-      card.style.setProperty('--pg-category-color', jewelColor(node.category));
+      card.style.setProperty('--pg-category-color', themeCategoryColor(this.themeName, node.category));
 
       const head = document.createElement('div');
       head.className = 'pg-card-head';
