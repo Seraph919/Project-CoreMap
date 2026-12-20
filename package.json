@@ -1,0 +1,45 @@
+{
+  "name": "project-graph-wc",
+  "version": "1.0.0",
+  "description": "Interactive 3D project-showcase graph Web Component inspired by the 42 Intra Holy Graph, built with Three.js and TypeScript.",
+  "type": "module",
+  "main": "./dist/project-graph.js",
+  "module": "./dist/project-graph.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/project-graph.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "dev": "vite --open /demo/index.html",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --open /demo/index.html",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "threejs",
+    "web-component",
+    "custom-element",
+    "42",
+    "holy-graph",
+    "portfolio",
+    "3d-graph",
+    "typescript"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.170.0",
+    "typescript": "^5.6.3",
+    "vite": "^6.0.0",
+    "vite-plugin-dts": "^4.3.0"
+  }
+}

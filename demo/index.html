@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Alex Rivera — Portfolio · &lt;project-graph&gt; Demo</title>
+    <style>
+      :root {
+        --bg: #070b10;
+        --panel: #0f1722;
+        --border: rgba(148, 163, 184, 0.16);
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --accent: #00babc;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          'Segoe UI', Roboto, sans-serif;
+        color: var(--text);
+        background: radial-gradient(
+            circle at 18% 12%,
+            rgba(0, 186, 188, 0.14),
+            transparent 42%
+          ),
+          radial-gradient(
+            circle at 82% 72%,
+            rgba(167, 139, 250, 0.12),
+            transparent 45%
+          ),
+          var(--bg);
+        line-height: 1.6;
+      }
+
+      .container {
+        width: min(1140px, calc(100% - 32px));
+        margin: 0 auto;
+      }
+
+      header.nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 20px 0;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .brand {
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        font-size: 16px;
+      }
+
+      .brand span {
+        color: var(--accent);
+      }
+
+      nav a {
+        color: var(--muted);
+        text-decoration: none;
+        font-size: 14px;
+        margin-left: 20px;
+      }
+
+      nav a:hover {
+        color: var(--text);
+      }
+
+      .hero {
+        padding: 72px 0 48px;
+        max-width: 720px;
+      }
+
+      .eyebrow {
+        display: inline-block;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--accent);
+        margin-bottom: 12px;
+      }
+
+      .hero h1 {
+        margin: 0 0 16px;
+        font-size: clamp(32px, 5vw, 52px);
+        line-height: 1.1;
+        letter-spacing: -0.03em;
+      }
+
+      .hero p {
+        margin: 0;
+        font-size: 17px;
+        color: var(--muted);
+      }
+
+      .showcase {
+        padding: 24px 0 64px;
+      }
+
+      .showcase-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 16px;
+      }
+
+      .showcase-header h2 {
+        margin: 0;
+        font-size: 24px;
+      }
+
+      .showcase-header p {
+        margin: 4px 0 0;
+        font-size: 14px;
+        color: var(--muted);
+      }
+
+      .demo-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .demo-btn {
+        appearance: none;
+        border: 1px solid var(--border);
+        background: var(--panel);
+        color: var(--text);
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 7px 12px;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+
+      .demo-btn:hover {
+        border-color: var(--accent);
+      }
+
+      .graph-frame {
+        width: 100%;
+        height: 640px;
+        border-radius: 18px;
+        border: 1px solid var(--border);
+        overflow: hidden;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+        background: linear-gradient(
+          135deg,
+          rgba(0, 186, 188, 0.08),
+          rgba(99, 102, 241, 0.1)
+        );
+      }
+
+      .about-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 18px;
+        padding: 24px 0 88px;
+      }
+
+      .about-card {
+        padding: 22px;
+        border-radius: 14px;
+        background: var(--panel);
+        border: 1px solid var(--border);
+      }
+
+      .about-card h3 {
+        margin: 0 0 8px;
+        font-size: 16px;
+      }
+
+      .about-card p {
+        margin: 0;
+        font-size: 14px;
+        color: var(--muted);
+      }
+
+      footer {
+        padding: 28px 0 48px;
+        border-top: 1px solid var(--border);
+        color: var(--muted);
+        font-size: 13px;
+        text-align: center;
+      }
+
+      @media (max-width: 720px) {
+        .graph-frame {
+          height: 560px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header class="nav">
+        <div class="brand">alex<span>.dev</span></div>
+        <nav>
+          <a href="#projects">Projects</a>
+          <a href="#about">About</a>
+          <a href="https://github.com" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </nav>
+      </header>
+
+      <section class="hero">
+        <span class="eyebrow">42 Common Core &middot; Systems &amp; WebGL</span>
+        <h1>Building low-level systems and interactive 3D web experiences.</h1>
+        <p>
+          Scroll naturally down the page—wheel-zoom stays locked on the 3D
+          constellation until you click inside it, so browsing never gets
+          hijacked.
+        </p>
+      </section>
+
+      <section class="showcase" id="projects">
+        <div class="showcase-header">
+          <div>
+            <h2>Interactive Project Constellation</h2>
+            <p>
+              Inner rings map 42 Common Core progression; elevated outer nodes
+              branch into personal and hackathon builds.
+            </p>
+          </div>
+          <div class="demo-toolbar">
+            <button class="demo-btn" id="btn-accent">Switch Accent</button>
+            <button class="demo-btn" id="btn-transparent">Toggle Transparent</button>
+            <button class="demo-btn" id="btn-focus">Focus ft_transcendence</button>
+          </div>
+        </div>
+
+        <div class="graph-frame">
+          <project-graph
+            id="portfolio-graph"
+            src="../projects.json"
+            accent-color="#c9a46c"
+            bg-color="#08090c"
+            initial-view="graph"
+          ></project-graph>
+        </div>
+      </section>
+
+      <section class="about-grid" id="about">
+        <article class="about-card">
+          <h3>Zero CSS Leakage</h3>
+          <p>
+            The widget renders inside a Shadow DOM boundary, so host portfolio
+            resets, Tailwind utilities, or typography rules never collide.
+          </p>
+        </article>
+        <article class="about-card">
+          <h3>Off-Screen Pausing</h3>
+          <p>
+            Scroll past this section and an IntersectionObserver automatically
+            pauses the WebGL animation loop to save laptop battery.
+          </p>
+        </article>
+        <article class="about-card">
+          <h3>Drop-In JSON Schema</h3>
+          <p>
+            Add a new project in <code>projects.json</code> without touching
+            Three.js coordinates—the deterministic layout engine places it
+            automatically.
+          </p>
+        </article>
+      </section>
+
+      <footer>
+        Mock Portfolio Demo &middot; Powered by <code>&lt;project-graph&gt;</code>
+      </footer>
+    </div>
+
+    <!-- In Vite dev mode, load TypeScript entry directly. In production, load ./dist/project-graph.js -->
+    <script type="module" src="/src/index.ts"></script>
+    <script type="module">
+      const graph = document.getElementById('portfolio-graph');
+      const accents = ['#c9a46c', '#d6ad73', '#a98961', '#e1c698', '#d97706'];
+      let accentIdx = 0;
+
+      document.getElementById('btn-accent').addEventListener('click', () => {
+        accentIdx = (accentIdx + 1) % accents.length;
+        graph.setAttribute('accent-color', accents[accentIdx]);
+      });
+
+      document
+        .getElementById('btn-transparent')
+        .addEventListener('click', () => {
+          if (graph.hasAttribute('transparent')) {
+            graph.removeAttribute('transparent');
+          } else {
+            graph.setAttribute('transparent', '');
+          }
+        });
+
+      document.getElementById('btn-focus').addEventListener('click', () => {
+        graph.focusProject('ft_transcendence');
+      });
+
+      graph.addEventListener('project-select', (e) => {
+        console.log('Selected project:', e.detail.project?.title ?? 'None');
+      });
+    </script>
+  </body>
+</html>

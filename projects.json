@@ -1,0 +1,162 @@
+{
+  "rings": [
+    { "id": "rank-0", "label": "Rank 00 · Origin", "radius": 0, "color": "#00babc" },
+    { "id": "rank-1", "label": "Rank 01 · C Basics", "radius": 4.2, "color": "#00babc" },
+    { "id": "rank-2", "label": "Rank 02 · Algorithms", "radius": 7.6, "color": "#14b8a6" },
+    { "id": "rank-3", "label": "Rank 03 · Systems", "radius": 11.0, "color": "#0ea5e9" },
+    { "id": "rank-4", "label": "Rank 04 · Graphics & Net", "radius": 14.5, "color": "#38bdf8" },
+    { "id": "rank-5", "label": "Rank 05 · Full-Stack", "radius": 18.0, "color": "#22d3ee" }
+  ],
+  "nodes": [
+    {
+      "id": "libft",
+      "title": "Libft",
+      "category": "core",
+      "ringId": "rank-0",
+      "status": "completed",
+      "role": "Solo Developer",
+      "description": "Custom C standard library re-implementation covering memory allocation, string manipulation, and singly linked lists built from scratch with zero external dependencies.",
+      "technologies": ["C", "Makefile", "Memory Management"],
+      "githubUrl": "https://github.com/example-student/libft"
+    },
+    {
+      "id": "ft_printf",
+      "title": "ft_printf",
+      "category": "core",
+      "ringId": "rank-1",
+      "status": "completed",
+      "role": "Solo Developer",
+      "description": "Variadic formatted output engine replicating libc printf conversions, flags, width, and precision handling.",
+      "technologies": ["C", "Variadic Functions", "Makefile"],
+      "githubUrl": "https://github.com/example-student/ft_printf"
+    },
+    {
+      "id": "get_next_line",
+      "title": "get_next_line",
+      "category": "core",
+      "ringId": "rank-1",
+      "status": "completed",
+      "role": "Solo Developer",
+      "description": "Buffered file-descriptor line reader supporting multiple simultaneous file descriptors with configurable buffer sizes and zero leaks.",
+      "technologies": ["C", "File Descriptors", "Static Buffers"],
+      "githubUrl": "https://github.com/example-student/get_next_line"
+    },
+    {
+      "id": "push_swap",
+      "title": "push_swap",
+      "category": "core",
+      "ringId": "rank-2",
+      "status": "completed",
+      "role": "Solo Developer",
+      "description": "Stack-sorting optimizer using a Turk/radix hybrid strategy to sort 500 integers in under 5,500 restricted stack operations.",
+      "technologies": ["C", "Algorithms", "Data Structures"],
+      "githubUrl": "https://github.com/example-student/push_swap"
+    },
+    {
+      "id": "minishell",
+      "title": "minishell",
+      "category": "core",
+      "ringId": "rank-3",
+      "status": "completed",
+      "role": "Systems Co-Author",
+      "description": "POSIX-inspired interactive Unix shell with lexer, AST parser, heredocs, pipes, redirections, environment expansion, and POSIX signal handling.",
+      "technologies": ["C", "POSIX", "Unix Processes", "Signals"],
+      "githubUrl": "https://github.com/example-student/minishell"
+    },
+    {
+      "id": "cub3d",
+      "title": "cub3d",
+      "category": "core",
+      "ringId": "rank-4",
+      "status": "completed",
+      "role": "Graphics Lead",
+      "description": "Wolfenstein-style 3D raycasting engine in C using MiniLibX with DDA wall traversal, textured sprites, minimap overlay, and smooth collision.",
+      "technologies": ["C", "Raycasting", "MiniLibX", "Linear Algebra"],
+      "githubUrl": "https://github.com/example-student/cub3d"
+    },
+    {
+      "id": "ft_irc",
+      "title": "ft_irc",
+      "category": "core",
+      "ringId": "rank-4",
+      "status": "completed",
+      "role": "Backend Architect",
+      "description": "Non-blocking RFC-compliant IRC server written in C++98 using poll() multiplexing, channel operators, and real-time client state machines.",
+      "technologies": ["C++98", "TCP Sockets", "poll()", "Networking"],
+      "githubUrl": "https://github.com/example-student/ft_irc"
+    },
+    {
+      "id": "ft_transcendence",
+      "title": "ft_transcendence",
+      "category": "core",
+      "ringId": "rank-5",
+      "status": "completed",
+      "role": "Full-Stack & 3D Lead",
+      "description": "Real-time multiplayer Pong platform featuring OAuth2, WebSocket matchmaking, tournament brackets, live chat, and a Three.js arena.",
+      "technologies": ["TypeScript", "Three.js", "Node.js", "WebSockets", "Docker", "PostgreSQL"],
+      "githubUrl": "https://github.com/example-student/ft_transcendence",
+      "liveUrl": "https://transcendence-demo.example.dev",
+      "featured": true
+    },
+    {
+      "id": "tinyshell-wasm",
+      "title": "TinyShell WASM",
+      "category": "personal",
+      "status": "completed",
+      "role": "Solo Developer",
+      "description": "Browser-based interactive Unix shell compiled from C to WebAssembly with an in-memory virtual filesystem for teaching CLI basics.",
+      "technologies": ["C", "WebAssembly", "TypeScript", "Emscripten"],
+      "githubUrl": "https://github.com/example-student/tinyshell-wasm",
+      "liveUrl": "https://tinyshell.example.dev"
+    },
+    {
+      "id": "rayforge-studio",
+      "title": "RayForge Studio",
+      "category": "personal",
+      "status": "completed",
+      "role": "Creator & Graphics Engineer",
+      "description": "WebGL map editor and live 3D raycaster visualizer inspired by cub3d, letting developers paint sectors and export .cub maps instantly.",
+      "technologies": ["TypeScript", "Three.js", "WebGL", "Vite"],
+      "githubUrl": "https://github.com/example-student/rayforge-studio",
+      "liveUrl": "https://rayforge.example.dev",
+      "featured": true
+    },
+    {
+      "id": "pulsechat",
+      "title": "PulseChat",
+      "category": "hackathon",
+      "status": "completed",
+      "role": "Backend & Protocol Engineer",
+      "description": "Lightweight end-to-end encrypted developer chat bridge built in 36 hours, translating WebSocket rooms to classic IRC clients.",
+      "technologies": ["TypeScript", "WebSockets", "Node.js", "Docker"],
+      "githubUrl": "https://github.com/example-student/pulsechat",
+      "liveUrl": "https://pulsechat.example.dev"
+    },
+    {
+      "id": "constellation-wc",
+      "title": "Holy Graph 3D",
+      "category": "personal",
+      "status": "in-progress",
+      "role": "Lead Architect",
+      "description": "Framework-agnostic Three.js Web Component turning any developer's project JSON into an embeddable 3D orbital constellation.",
+      "technologies": ["TypeScript", "Three.js", "Web Components", "Vite"],
+      "githubUrl": "https://github.com/example-student/project-graph-wc",
+      "featured": true
+    }
+  ],
+  "edges": [
+    { "from": "libft", "to": "ft_printf", "label": "Core dependency" },
+    { "from": "libft", "to": "get_next_line", "label": "Core dependency" },
+    { "from": "ft_printf", "to": "push_swap" },
+    { "from": "get_next_line", "to": "minishell" },
+    { "from": "push_swap", "to": "minishell" },
+    { "from": "minishell", "to": "cub3d" },
+    { "from": "minishell", "to": "ft_irc" },
+    { "from": "cub3d", "to": "ft_transcendence" },
+    { "from": "ft_irc", "to": "ft_transcendence" },
+    { "from": "minishell", "to": "tinyshell-wasm", "label": "Compiled to WASM" },
+    { "from": "cub3d", "to": "rayforge-studio", "label": "Evolved to WebGL" },
+    { "from": "ft_irc", "to": "pulsechat", "label": "Shared IRC protocol" },
+    { "from": "ft_transcendence", "to": "constellation-wc", "label": "Shared Three.js stack" }
+  ]
+}
