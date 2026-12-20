@@ -32,6 +32,7 @@ interface WorkingNode {
   pos: [number, number, number];
   pinned: boolean;
   ring?: RingDefinition;
+  orbitRadius?: number;
   neighbors: string[];
 }
 
@@ -87,6 +88,7 @@ export function computeGraphLayout(data: ProjectGraphData, resolvedRings = resol
     if (!group.length) return;
     if (radius <= .01 && group.length === 1) {
       group[0].pos = [0, 0, 0];
+      group[0].orbitRadius = ASTROLABE_CENTER_Z;
       placed.add(group[0].node.id);
       return;
     }
@@ -118,11 +120,16 @@ export function computeGraphLayout(data: ProjectGraphData, resolvedRings = resol
     const memberPositions = (members: WorkingNode[], angle: number): Vec3Tuple[] => {
       const x = Math.sin(angle) * arcRadius;
       const z = ASTROLABE_CENTER_Z - Math.cos(angle) * arcRadius;
-      if (members.length === 1) return [[x, 0, z]];
-      const spread = Math.max(1.65, 1.65 / (2 * Math.sin(Math.PI / members.length)));
+      // The first module is the sole junction on the progression ring.
+      // Satellites sit in the four spaces between its arc and radial spoke.
       return members.map((_, i) => {
-        const local = angle - Math.PI + i * Math.PI * 2 / members.length;
-        return [x + Math.sin(local) * spread, 0, z - Math.cos(local) * spread];
+        if (i === 0) return [x, 0, z];
+        const quadrant = (i - 1) % 4;
+        const band = Math.floor((i - 1) / 4);
+        const radial = Math.max(.8, arcRadius + (quadrant < 2 ? -1 : 1) * (1.45 + 1.65 * Math.floor(band / 2)));
+        const tangent = (quadrant % 2 ? 1 : -1) * (1.4 + 1.65 * (band % 2));
+        const local = angle + tangent / radial;
+        return [Math.sin(local) * radial, 0, ASTROLABE_CENTER_Z - Math.cos(local) * radial];
       });
     };
     let best = Infinity, shift = 0;
@@ -151,6 +158,7 @@ export function computeGraphLayout(data: ProjectGraphData, resolvedRings = resol
       const angle = single - halfSpan + i * step + shift;
       memberPositions(members, angle).forEach((pos, j) => {
         members[j].pos = pos;
+        members[j].orbitRadius = arcRadius;
         placed.add(members[j].node.id);
       });
     });
@@ -174,9 +182,10 @@ export function computeGraphLayout(data: ProjectGraphData, resolvedRings = resol
     tier++;
   }
 
-  return working.map(({ node, pos, neighbors, pinned }) => ({
+  return working.map(({ node, pos, neighbors, pinned, orbitRadius }) => ({
     ...node,
     computedPosition: pinned ? pos : pos.map(value => Number(value.toFixed(3))) as Vec3Tuple,
+    orbitRadius: orbitRadius ?? Math.hypot(pos[0], pos[2] - ASTROLABE_CENTER_Z),
     normalizedCategory: node.category.trim().toLowerCase(),
     neighbors,
   }));

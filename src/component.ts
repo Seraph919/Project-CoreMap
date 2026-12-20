@@ -2,6 +2,7 @@ import { computeGraphLayout, filterValidEdges, resolveGraphRings } from './layou
 import { ProjectGraphScene } from './scene';
 import type { ProjectGraphData, ProjectSelectEventDetail } from './types';
 import { ProjectGraphUI } from './ui';
+import { readProjectResponse, validateProjectData } from './data';
 
 /** Embeddable, dependency-driven Astrolabe project graph. */
 export class ProjectGraphElement extends HTMLElement {
@@ -14,13 +15,25 @@ export class ProjectGraphElement extends HTMLElement {
   private fetchController: AbortController | null = null;
   private rawData: ProjectGraphData | null = null;
   private isMounted = false;
+  private lastError: string | null = null;
 
   public get data(): ProjectGraphData | null { return this.rawData; }
   public set data(value: ProjectGraphData | null) {
-    this.rawData = value;
-    if (this.isMounted && value) {
+    if (value === null) {
       this.fetchController?.abort();
-      this.hydrateData(value);
+      this.rawData = null;
+      return;
+    }
+    try {
+      const valid = validateProjectData(value);
+      this.fetchController?.abort();
+      if (this.isMounted && this.scene) this.hydrateData(valid);
+      else {
+        this.rawData = valid;
+        this.lastError = null;
+      }
+    } catch (error) {
+      this.reportError(error);
     }
   }
 
@@ -44,15 +57,21 @@ export class ProjectGraphElement extends HTMLElement {
     if (this.isMounted) return;
     this.isMounted = true;
     this.ui = new ProjectGraphUI(this.shadow, () => this.scene?.closeFocus());
-    this.scene = new ProjectGraphScene(this.ui.stageEl, {
-      onNodeSelect: project => {
-        this.ui?.setSelectedProject(project);
-        this.dispatchEvent(new CustomEvent<ProjectSelectEventDetail>('project-select', {
-          detail: { project }, bubbles: true, composed: true,
-        }));
-      },
-      getDetailsInsets: () => this.ui?.getDetailsInsets() ?? { left: 0, right: 0, bottom: 0 },
-    });
+    try {
+      this.scene = new ProjectGraphScene(this.ui.stageEl, {
+        onNodeSelect: project => {
+          this.ui?.setSelectedProject(project);
+          this.dispatchEvent(new CustomEvent<ProjectSelectEventDetail>('project-select', {
+            detail: { project }, bubbles: true, composed: true,
+          }));
+        },
+        getDetailsInsets: () => this.ui?.getDetailsInsets() ?? { left: 0, right: 0, bottom: 0 },
+      });
+    } catch (error) {
+      console.error('[project-graph]', error);
+      this.reportError(new Error('Unable to initialize the graph. WebGL may be unavailable.'));
+      return;
+    }
     this.resizeObserver = new ResizeObserver(entries => {
       const rect = entries[0]?.contentRect;
       if (rect) this.scene?.resize(rect.width, rect.height);
@@ -66,7 +85,7 @@ export class ProjectGraphElement extends HTMLElement {
     document.addEventListener('pointerdown', this.handleOutsidePointerDown);
     if (this.rawData) this.hydrateData(this.rawData);
     else if (this.getAttribute('src')) void this.loadFromSrc(this.getAttribute('src')!);
-    else this.ui.setStatus('Provide project data to display the graph.');
+    else this.ui.setStatus(this.lastError ?? 'Provide project data to display the graph.');
   }
 
   public attributeChangedCallback(name: string, oldValue: string | null, newValue: string | null): void {
@@ -95,25 +114,42 @@ export class ProjectGraphElement extends HTMLElement {
     try {
       const response = await fetch(url, { signal: controller.signal });
       if (!response.ok) throw new Error('HTTP ' + response.status);
-      const data = await response.json() as ProjectGraphData;
+      const data = await readProjectResponse(response);
       if (controller.signal.aborted) return;
-      this.rawData = data;
       this.hydrateData(data);
     } catch (error) {
       if (controller.signal.aborted) return;
-      console.error('[project-graph]', error);
-      this.ui?.setStatus('Unable to load project data.');
+      this.reportError(error);
     }
   }
 
+  private reportError(error: unknown): void {
+    const message = error instanceof Error ? error.message : 'Invalid project data.';
+    this.lastError = message;
+    this.ui?.setStatus(message);
+    this.dispatchEvent(new CustomEvent('project-graph-error', { detail: { message }, bubbles: true, composed: true }));
+  }
+
   private hydrateData(data: ProjectGraphData): void {
-    if (!data || !Array.isArray(data.nodes)) {
-      this.ui?.setStatus('Invalid project data.');
-      return;
+    // Validate and compute before replacing the currently displayed data.
+    try {
+      const rings = resolveGraphRings(data);
+      const nodes = computeGraphLayout(data, rings);
+      this.scene?.setGraphData(rings, nodes, filterValidEdges(nodes, data.edges));
+      this.rawData = data;
+      this.lastError = null;
+      this.ui?.setStatus(null);
+    } catch (error) {
+      console.error('[project-graph]', error);
+      // A rendering failure must not poison the last successfully loaded data.
+      if (this.rawData && this.rawData !== data) {
+        try {
+          const rings = resolveGraphRings(this.rawData);
+          const nodes = computeGraphLayout(this.rawData, rings);
+          this.scene?.setGraphData(rings, nodes, filterValidEdges(nodes, this.rawData.edges));
+        } catch { /* The error below remains visible if WebGL itself failed. */ }
+      }
+      this.reportError(new Error('Unable to render this project graph. Check the project data or browser WebGL support.'));
     }
-    this.ui?.setStatus(null);
-    const rings = resolveGraphRings(data);
-    const nodes = computeGraphLayout(data, rings);
-    this.scene?.setGraphData(rings, nodes, filterValidEdges(nodes, data.edges ?? []));
   }
 }

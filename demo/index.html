@@ -1,16 +1,101 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Projects</title>
-    <style>
-      html, body { margin: 0; min-height: 100%; background: #10151e; }
-      project-graph { display: block; width: 100%; height: 100dvh; min-height: 540px; }
-    </style>
-  </head>
-  <body>
-    <project-graph src="../projects.json"></project-graph>
-    <script type="module" src="/src/index.ts"></script>
-  </body>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project Graph — Setup</title>
+  <link rel="stylesheet" href="./setup.css" />
+</head>
+<body>
+  <main id="setup" class="shell">
+    <header class="brand"><svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 18a9 9 0 0 1 18 0M7 18a5 5 0 0 1 10 0M12 9v4"/><circle cx="12" cy="18" r="1.5"/></svg><span>Project Graph</span></header>
+    <section id="start" class="start view">
+      <div class="intro">
+        <h1>Create a project graph</h1>
+        <p>Select 42 projects or import your own JSON.</p>
+      </div>
+      <div class="choices">
+        <button class="choice" id="choose-builder">
+          <svg class="choice-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 14V9m0 5-6 4m6-4 6 4"/><circle cx="12" cy="6" r="3"/><circle cx="4.5" cy="19" r="2.5"/><circle cx="19.5" cy="19" r="2.5"/></svg>
+          <span class="choice-title">Select projects</span>
+          <span class="choice-copy">Choose from the old or new Common Core and add personal projects.</span>
+        </button>
+        <button class="choice" id="choose-import">
+          <svg class="choice-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8Zm0 0v5h5M10 11H9v3l-1 1 1 1v3h1m4-8h1v3l1 1-1 1v3h-1"/></svg>
+          <span class="choice-title">Import JSON</span>
+          <span class="choice-copy">Upload projects.json or paste your graph data.</span>
+        </button>
+      </div>
+      <button class="text-button example-link" id="view-example">View example graph</button>
+    </section>
+
+    <section id="builder" class="view" hidden>
+      <button class="text-button back" data-home><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m10 6-6 6 6 6M4 12h16"/></svg>Back to setup</button>
+      <div class="page-heading"><div><h1>Choose your projects</h1><p>Select the projects you want to include.</p></div></div>
+      <div class="builder-grid">
+        <section class="catalogue panel" aria-label="42 project catalogue">
+          <div class="panel-heading"><div><h2>42 projects</h2><p id="curriculum-description">Original curriculum</p></div><button class="text-button" id="select-all">Select all</button></div>
+          <div class="curriculum-switch" role="group" aria-label="Select Common Core curriculum">
+            <button type="button" id="curriculum-old" aria-pressed="true">Old Common Core</button>
+            <button type="button" id="curriculum-new" aria-pressed="false">New Common Core</button>
+          </div>
+          <label class="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input id="search" type="search" placeholder="Find a project..." aria-label="Search projects" /></label>
+          <div id="catalogue"></div>
+          <p class="empty" id="no-results" hidden>No matching projects.</p>
+        </section>
+        <aside class="sidebar">
+          <section class="panel summary">
+            <h2>Your graph</h2>
+            <div class="total"><strong id="total">0</strong><span>projects worked on</span></div>
+            <div class="breakdown"><span><i class="dot core-dot"></i>42 projects</span><strong id="core-count">0</strong></div>
+            <div class="breakdown"><span><i class="dot personal-dot"></i>Personal projects</span><strong id="personal-count">0</strong></div>
+            <p class="hint" id="count-hint">C++ modules count as one project per group. Connections are generated automatically.</p>
+            <p class="error" id="builder-error" role="alert" hidden></p>
+            <button class="primary" id="generate" disabled>Generate graph</button>
+            <button class="secondary" id="export-builder" disabled>Download JSON</button>
+          </section>
+          <section class="panel custom">
+            <div class="panel-heading"><div><h2>Custom projects</h2></div><button class="small-button" id="add-custom"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>Add</button></div>
+            <div id="custom-list"></div>
+            <p id="custom-empty" class="hint">No custom projects yet.</p>
+          </section>
+        </aside>
+      </div>
+      <div class="mobile-generate"><span id="mobile-count">0 projects selected</span><button class="primary" id="mobile-generate" disabled>Generate graph</button></div>
+    </section>
+
+    <section id="import" class="view import-view" hidden>
+      <button class="text-button back" data-home><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m10 6-6 6 6 6M4 12h16"/></svg>Back to setup</button>
+      <h1>Import your project data</h1>
+      <p>Upload or paste JSON containing rings, nodes and edges.</p>
+      <div class="panel import-panel">
+        <label class="dropzone" id="dropzone" for="json-file"><svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></svg><strong>Choose or drop a JSON file</strong><span id="file-name">projects.json</span><input id="json-file" type="file" accept=".json,application/json" /></label>
+        <div class="panel-heading editor-heading"><label for="json-input">JSON data</label><button class="text-button" id="load-template">Load example</button></div>
+        <textarea id="json-input" spellcheck="false" placeholder='{ "rings": [], "nodes": [], "edges": [] }'></textarea>
+        <p id="import-error" class="error" role="alert" hidden></p>
+        <div class="actions"><button class="secondary" id="export-import">Download JSON</button><button class="primary" id="import-submit">Generate graph</button></div>
+      </div>
+    </section>
+  </main>
+  <section id="graph-view" hidden aria-label="Generated project graph">
+    <nav class="graph-toolbar"><button class="secondary" id="edit-graph"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m10 6-6 6 6 6M4 12h16"/></svg>Edit data</button><button class="secondary" id="reset-graph">Reset view</button><button class="secondary" id="export-graph">Download JSON</button></nav>
+    <div id="graph-mount"></div>
+    <p id="graph-error" class="error" role="alert" hidden></p>
+  </section>
+  <dialog id="custom-dialog">
+    <form id="custom-form">
+      <div class="panel-heading"><h2 id="dialog-title">Add a custom project</h2><button type="button" class="text-button" id="close-dialog" aria-label="Close"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+      <label>Project name<input name="title" required maxlength="100" placeholder="e.g. Store Studio" /></label>
+      <div class="field-row"><label>Category<select name="category"><option value="personal">Personal</option><option value="core">42 project</option></select></label><label>Status<select name="status"><option value="completed">Completed</option><option value="in-progress">In progress</option></select></label></div>
+      <label>Description<textarea name="description" rows="3" placeholder="What did you build?"></textarea></label>
+      <label>Technologies<input name="technologies" placeholder="Java, Spring Boot, PostgreSQL" /></label>
+      <label>Role<input name="role" placeholder="e.g. Backend developer" /></label>
+      <label>Repository URL <span class="optional">optional</span><input type="url" name="githubUrl" placeholder="https://github.com/..." /></label>
+      <label>Live URL <span class="optional">optional</span><input type="url" name="liveUrl" placeholder="https://..." /></label>
+      <p class="error" id="custom-error" role="alert" hidden></p>
+      <div class="actions"><button type="button" class="secondary" id="cancel-custom">Cancel</button><button type="submit" class="primary" id="save-custom">Add project</button></div>
+    </form>
+  </dialog>
+  <script type="module" src="./setup.ts"></script>
+</body>
 </html>

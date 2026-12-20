@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { ASTROLABE, categoryColor } from './themes';
-import { countProjects, findProjectRoute } from './layout';
-import { drawThemeGuides, flatSocket, buildProjectRoutes, sampleRoute, routeRibbon } from './theme-geometry';
+import { countProjects } from './layout';
+import { drawThemeGuides, flatSocket, buildProjectNetwork, sampleRoute, routeRibbon, type ProjectRouting } from './theme-geometry';
 import { fitViewport, panViewport, zoomViewport, focusViewport, interpolateViewport, insetViewSize, offsetViewport } from './viewport';
 import type { Viewport, ViewInsets } from './viewport';
 import {
@@ -42,22 +42,18 @@ interface NodeVisual {
 }
 
 interface EdgeVisual {
-  owners: ProjectEdge[];
-  beamMaterial: THREE.MeshBasicMaterial;
-  hazeMaterial: THREE.MeshBasicMaterial;
-  beam: THREE.Mesh;
-  haze: THREE.Mesh;
-  targetBeam: number;
-  shimmer: THREE.Sprite;
-  shimmerMaterial: THREE.SpriteMaterial;
-  curve: THREE.Curve<THREE.Vector3>;
-  length: number;
-  phase: number;
+  routeId: string;
   material: THREE.LineBasicMaterial;
   baseOpacity: number;
   targetOpacity: number;
-  baseColor: THREE.Color;
-  targetColor: THREE.Color;
+}
+
+interface ActiveRouteVisual {
+  curve: THREE.Curve<THREE.Vector3>;
+  beam: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+  haze: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+  shimmer: THREE.Sprite;
+  length: number;
 }
 
 type TweenKind = 'focus' | 'restore' | 'overview' | 'zoom';
@@ -99,6 +95,9 @@ export class ProjectGraphScene {
   private readonly clusterLabels: { label: CSS2DObject; members: string[] }[] = [];
   private rootId: string | null = null;
   private routeIds = new Set<string>();
+  private routing: ProjectRouting | null = null;
+  private activeRoute: ActiveRouteVisual | null = null;
+  private activeRouteId: string | null = null;
 
   private readonly raycaster = new THREE.Raycaster();
   private readonly pointer = new THREE.Vector2();
@@ -225,6 +224,7 @@ export class ProjectGraphScene {
     nodes: ComputedNode[],
     edges: ProjectEdge[],
   ): void {
+    const routing = buildProjectNetwork(nodes, edges);
     const previousSelection = this.selectedNodeId;
     const hadGraph = this.framingPoints.length > 0;
     const wasOverview = this.isAtOverview();
@@ -244,7 +244,7 @@ export class ProjectGraphScene {
     drawThemeGuides(this.ringsGroup, tracks, outer, maxZ, this.disposableResources);
     this.cameraHeight = Math.max(100, ...nodes.map(node => node.computedPosition[1] + 20));
     this.camera.far = Math.max(400, this.cameraHeight - Math.min(0, ...nodes.map(node => node.computedPosition[1])) + 100);
-    const root = nodes.find(node => node.id === 'libft') ?? nodes.find(node => Math.hypot(node.computedPosition[0], node.computedPosition[2]) < .1);
+    const root = nodes.find(node => node.id === 'libft') ?? nodes.find(node => Math.hypot(node.computedPosition[0], node.computedPosition[2]) < .1) ?? nodes[0];
     this.rootId = root?.id ?? null;
     if (root) {
       const el = document.createElement('div');
@@ -332,34 +332,15 @@ export class ProjectGraphScene {
     }
 
     // Neutral traces remain visible while their luminous beams are disabled.
-    for (const { owners, curve, compact } of buildProjectRoutes(nodes, edges)) {
+    this.routing = routing;
+    for (const { id, curve } of this.routing.segments) {
       const points = sampleRoute(curve);
       const geo = new THREE.BufferGeometry().setFromPoints(points);
-      const baseColor = new THREE.Color(ASTROLABE.idleEdge);
       const baseOpacity = .30;
-      const material = new THREE.LineBasicMaterial({ color: baseColor, transparent: true, opacity: baseOpacity, depthWrite: false, toneMapped: false });
+      const material = new THREE.LineBasicMaterial({ color: ASTROLABE.idleEdge, transparent: true, opacity: baseOpacity, depthWrite: false, toneMapped: false });
       this.edgesGroup.add(new THREE.Line(geo, material));
-      const beamGeo = routeRibbon(points, compact ? .075 : .12);
-      const hazeGeo = routeRibbon(points, compact ? .17 : .29);
-      const beamMaterial = new THREE.MeshBasicMaterial({ color: baseColor, transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
-      const hazeMaterial = new THREE.MeshBasicMaterial({ color: baseColor, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
-      const beam = new THREE.Mesh(beamGeo, beamMaterial);
-      const haze = new THREE.Mesh(hazeGeo, hazeMaterial);
-      const shimmerMaterial = new THREE.SpriteMaterial({
-        map: this.glowTexture, color: ASTROLABE.activeEdge, transparent: true, opacity: 0,
-        depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
-      });
-      const shimmer = new THREE.Sprite(shimmerMaterial);
-      shimmer.scale.set(.85, .85, 1);
-      beam.visible = haze.visible = shimmer.visible = false;
-      this.edgesGroup.add(beam, haze, shimmer);
-      this.disposableResources.push(geo, material, beamGeo, hazeGeo, beamMaterial, hazeMaterial, shimmerMaterial);
-
-      this.edgeVisuals.push({
-        owners, material, baseOpacity, targetOpacity: baseOpacity,
-        baseColor, targetColor: baseColor.clone(), beamMaterial, hazeMaterial, beam, haze, targetBeam: 0,
-        shimmer, shimmerMaterial, curve, length: curve.getLength(), phase: this.edgeVisuals.length * .273,
-      });
+      this.disposableResources.push(geo, material);
+      this.edgeVisuals.push({ routeId: id, material, baseOpacity, targetOpacity: baseOpacity });
     }
 
     this.updateOverviewFraming();
@@ -560,7 +541,7 @@ export class ProjectGraphScene {
     const insets = this.callbacks.getDetailsInsets();
     const size = insetViewSize({ width: this.viewWidth, height: this.viewHeight }, insets);
     const points = [...this.routeIds].map(id => this.nodeVisuals.get(id)!.group.position);
-    for (const edge of this.edgeVisuals) if (edge.targetBeam > 0) points.push(...edge.curve.getPoints(24));
+    if (this.activeRoute) points.push(...this.activeRoute.curve.getPoints(24));
     if (points.length > 1) {
       const view = fitViewport(points, size);
       return offsetViewport({ ...view, zoom: Math.min(view.zoom, this.overviewViewport.zoom * 1.75, this.maxZoom) }, insets);
@@ -630,6 +611,8 @@ export class ProjectGraphScene {
   }
 
   private clearGraphEntities(): void {
+    this.clearActiveRoute();
+    this.routing = null;
     this.pickTargets.length = 0;
     this.nodeVisuals.clear();
     this.edgeVisuals.length = 0;
@@ -657,12 +640,10 @@ export class ProjectGraphScene {
   }
 
   private refreshVisualStates(): void {
-    const key = (a: string, b: string) => JSON.stringify([a, b].sort());
-    const nodes = new Map([...this.nodeVisuals].map(([id, visual]) => [id, visual.data]));
-    const path = this.selectedNodeId && this.rootId ? findProjectRoute(this.rootId, this.selectedNodeId, nodes) : [];
-    this.routeIds = new Set(path);
+    const selection = this.selectedNodeId && this.rootId ? this.routing?.select(this.selectedNodeId) : undefined;
+    this.routeIds = selection?.nodes ?? new Set();
     if (this.selectedNodeId) this.routeIds.add(this.selectedNodeId);
-    const routeEdges = new Set(path.slice(1).map((id, i) => key(path[i], id)));
+    const routeEdges = selection?.segments ?? new Set<string>();
     for (const [id, visual] of this.nodeVisuals) {
       const selected = id === this.selectedNodeId;
       const hovered = id === this.hoveredNodeId;
@@ -677,18 +658,45 @@ export class ProjectGraphScene {
       visual.labelEl.setAttribute('aria-pressed', String(selected));
     }
     for (const edge of this.edgeVisuals) {
-      const active = edge.owners.some(owner => routeEdges.has(key(owner.from, owner.to)));
-      edge.targetOpacity = active ? 1 : this.selectedNodeId ? .13 : edge.baseOpacity;
-      edge.targetColor.set(active ? ASTROLABE.activeEdge : ASTROLABE.idleEdge);
-      edge.targetBeam = active ? 1 : 0;
-      // Do not retain the previous project's lit route while switching.
-      if (!active) {
-        edge.beamMaterial.opacity = 0;
-        edge.hazeMaterial.opacity = 0;
-        edge.beam.visible = edge.haze.visible = edge.shimmer.visible = false;
-        edge.material.color.copy(edge.baseColor);
+      const active = routeEdges.has(edge.routeId);
+      // The selected beam itself is drawn once, not atop each track.
+      edge.targetOpacity = active ? 0 : this.selectedNodeId ? .13 : edge.baseOpacity;
+      if (active) edge.material.opacity = 0;
+    }
+    if (this.activeRouteId !== this.selectedNodeId) {
+      this.clearActiveRoute();
+      this.activeRouteId = this.selectedNodeId;
+      if (selection?.curve) {
+        const curve = selection.curve;
+        const points = sampleRoute(curve);
+        const beam = new THREE.Mesh(routeRibbon(points, .12, true), new THREE.MeshBasicMaterial({
+          color: ASTROLABE.activeEdge, transparent: true, opacity: 0, depthWrite: false, toneMapped: false,
+        }));
+        const haze = new THREE.Mesh(routeRibbon(points, .29, true), new THREE.MeshBasicMaterial({
+          color: ASTROLABE.activeEdge, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
+        }));
+        const shimmer = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: this.glowTexture, color: ASTROLABE.activeEdge, transparent: true, opacity: 0,
+          depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
+        }));
+        shimmer.scale.set(.85, .85, 1);
+        shimmer.visible = false;
+        this.edgesGroup.add(haze, beam, shimmer);
+        this.activeRoute = { curve, beam, haze, shimmer, length: curve.getLength() };
       }
     }
+  }
+
+  private clearActiveRoute(): void {
+    if (this.activeRoute) {
+      const { beam, haze, shimmer } = this.activeRoute;
+      this.edgesGroup.remove(beam, haze, shimmer);
+      beam.geometry.dispose(); beam.material.dispose();
+      haze.geometry.dispose(); haze.material.dispose();
+      shimmer.material.dispose();
+    }
+    this.activeRoute = null;
+    this.activeRouteId = null;
   }
 
   private startCameraTween(to: Viewport, duration: number, kind: TweenKind = 'zoom'): void {
@@ -981,27 +989,20 @@ export class ProjectGraphScene {
 
       }
 
-      // Smooth edge opacity & color transitions
+      // The maze traces are static; only the single selected path glows.
       for (const edge of this.edgeVisuals) {
-        edge.material.opacity = THREE.MathUtils.lerp(
-          edge.material.opacity,
-          edge.targetOpacity,
-          lerpAlpha,
-        );
-        edge.material.color.lerp(edge.targetColor, lerpAlpha);
-        edge.beamMaterial.color.copy(edge.material.color);
-        edge.hazeMaterial.color.copy(edge.material.color);
-        edge.beamMaterial.opacity = THREE.MathUtils.lerp(edge.beamMaterial.opacity, edge.targetBeam, lerpAlpha);
-        edge.hazeMaterial.opacity = edge.beamMaterial.opacity * .20;
-        edge.beam.visible = edge.haze.visible = edge.beamMaterial.opacity > .015;
-        edge.shimmer.visible = !this.reducedMotion && edge.targetBeam > 0 && edge.beamMaterial.opacity > .035;
-        if (edge.shimmer.visible) {
-          const length = Math.max(1, edge.length);
-          const t = (this.animationTime * 3.4 / length + edge.phase) % 1;
-          edge.shimmer.position.copy(edge.curve.getPointAt(t));
-          edge.shimmer.position.y += .14;
-          edge.shimmerMaterial.opacity = Math.sin(t * Math.PI) * edge.beamMaterial.opacity * .9;
-          edge.hazeMaterial.opacity *= .85 + .15 * Math.sin(this.animationTime * 2 + edge.phase);
+        edge.material.opacity = THREE.MathUtils.lerp(edge.material.opacity, edge.targetOpacity, lerpAlpha);
+      }
+      if (this.activeRoute) {
+        const { curve, beam, haze, shimmer, length } = this.activeRoute;
+        beam.material.opacity = THREE.MathUtils.lerp(beam.material.opacity, 1, lerpAlpha);
+        haze.material.opacity = beam.material.opacity * .20;
+        shimmer.visible = !this.reducedMotion && beam.material.opacity > .035;
+        if (shimmer.visible) {
+          const t = (this.animationTime * 3.4 / Math.max(1, length)) % 1;
+          shimmer.position.copy(curve.getPoint(t));
+          shimmer.position.y += .14;
+          shimmer.material.opacity = Math.sin(t * Math.PI) * beam.material.opacity * .9;
         }
       }
 

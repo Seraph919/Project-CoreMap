@@ -2,6 +2,7 @@ import { ProjectGraphElement } from './component';
 
 export { ProjectGraphElement };
 export { computeGraphLayout, formatCategoryLabel } from './layout';
+export { validateProjectData, parseProjectJson, serializeProjectJson } from './data';
 export type {
   ComputedNode,
   ProjectCategory,

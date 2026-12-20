@@ -67,7 +67,7 @@ export interface ProjectEdge {
   from: string;
   /** Target project `id`. */
   to: string;
-  /** Optional visual waypoints sharing existing paths; not logical dependencies. */
+  /** Legacy visual waypoints; shared maze routing resolves paths automatically. */
   via?: string[];
   /** Optional relationship label (e.g., "C -> Graphics", "Shared Stack"). */
   label?: string;
@@ -87,6 +87,8 @@ export interface ProjectGraphData {
  */
 export interface ComputedNode extends ProjectNode {
   computedPosition: Vec3Tuple;
+  /** Actual fan orbit radius, including the offset of the astrolabe center. */
+  orbitRadius?: number;
   /** Normalized category key for halo colors. */
   normalizedCategory: string;
   /** IDs of directly connected neighbor nodes. */
