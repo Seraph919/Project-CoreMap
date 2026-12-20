@@ -4,10 +4,6 @@ export { ProjectGraphElement };
 export { computeGraphLayout, formatCategoryLabel } from './layout';
 export type {
   ComputedNode,
-  FilterState,
-  GraphTheme,
-  GraphThemeName,
-  GraphViewMode,
   ProjectCategory,
   ProjectEdge,
   ProjectGraphData,

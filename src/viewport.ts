@@ -48,17 +48,14 @@ export function focusViewport(
   overviewZoom: number,
   maxZoom: number,
 ): Viewport {
-  // Match the drawer's 350px + 12px desktop margin and 62% mobile bottom sheet.
-  const right = size.width > 720 ? 370 : 0;
-  const bottom = size.width <= 720 ? size.height * .62 + 8 : 0;
-  const usableWidth = Math.max(1, size.width - right);
-  const usableHeight = Math.max(1, size.height - bottom);
+  const usableWidth = Math.max(1, size.width);
+  const usableHeight = Math.max(1, size.height);
   const desired = Math.min(usableWidth / 14, usableHeight / 11);
   const fitSocket = Math.min(usableWidth / 5, usableHeight / 5);
   const zoom = Math.max(overviewZoom, Math.min(maxZoom, fitSocket, Math.max(desired, view.zoom * 1.18)));
   return {
-    x: node.x + right / (2 * zoom),
-    y: node.z + bottom / (2 * zoom),
+    x: node.x,
+    y: node.z,
     zoom,
   };
 }
@@ -70,4 +67,16 @@ export function interpolateViewport(from: Viewport, to: Viewport, t: number): Vi
     y: from.y + (to.y - from.y) * t,
     zoom: from.zoom * Math.pow(to.zoom / from.zoom, t),
   };
+}
+
+/** Reserved edge of the viewport for the floating project description. */
+export interface ViewInsets { left: number; right: number; bottom: number }
+
+export function insetViewSize(size: ViewSize, insets: ViewInsets): ViewSize {
+  return { width: Math.max(1, size.width - insets.left - insets.right), height: Math.max(1, size.height - insets.bottom) };
+}
+
+/** Shift a fitted viewport into the visible region opposite the description. */
+export function offsetViewport(view: Viewport, insets: ViewInsets): Viewport {
+  return { ...view, x: view.x + (insets.right - insets.left) / (2 * view.zoom), y: view.y + insets.bottom / (2 * view.zoom) };
 }

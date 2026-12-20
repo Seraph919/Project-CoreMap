@@ -1,7 +1,7 @@
 {
   "name": "project-graph-wc",
   "version": "1.0.0",
-  "description": "Interactive 3D project-showcase graph Web Component inspired by the 42 Intra Holy Graph, built with Three.js and TypeScript.",
+  "description": "Interactive Astrolabe project graph Web Component built with Three.js and TypeScript.",
   "type": "module",
   "main": "./dist/project-graph.js",
   "module": "./dist/project-graph.js",
@@ -27,7 +27,7 @@
     "web-component",
     "custom-element",
     "42",
-    "holy-graph",
+    "astrolabe",
     "portfolio",
     "3d-graph",
     "typescript"

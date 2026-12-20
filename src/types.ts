@@ -9,8 +9,6 @@ export type ProjectStatus = 'completed' | 'in-progress';
 
 export type ProjectCategory = 'core' | 'personal' | (string & {});
 
-export type GraphViewMode = 'graph' | 'list';
-
 /**
  * Concentric orbital ring rendered in the XZ plane for core/progression tiers.
  */
@@ -21,12 +19,12 @@ export interface RingDefinition {
   label: string;
   /** World-space radius of the ring in the XZ plane. */
   radius: number;
-  /** Optional CSS hex tint for this ring's bronze engraving. */
+  /** Optional ring color metadata. */
   color?: string;
 }
 
 /**
- * A single project node in the 3D constellation and list view.
+ * A single project node in the astrolabe graph.
  */
 export interface ProjectNode {
   /** Unique identifier referenced by `ProjectEdge.from` / `to`. */
@@ -37,23 +35,27 @@ export interface ProjectNode {
   category: ProjectCategory;
   /** Optional ring ID placing this node on a concentric XZ ring. */
   ringId?: string;
+  /** Compact group of related nodes sharing one progression slot. */
+  cluster?: string;
+  /** Short text drawn inside a compact node, instead of a pictogram. */
+  glyph?: string;
   /** Optional manual 3D coordinates `[x, y, z]`; auto-computed when omitted. */
   position?: Vec3Tuple;
   /** Completion status affecting 3D node geometry and badge styling. */
   status: ProjectStatus;
   /** Developer's role on the project (e.g., "Solo Developer", "Frontend Lead"). */
   role: string;
-  /** Concise project summary shown in the drawer and list card. */
+  /** Concise project summary exposed in the project-select event. */
   description: string;
-  /** Technology stack tags used for pills and dropdown filtering. */
+  /** Technology stack used for glyphs and project metadata. */
   technologies: string[];
   /** Optional repository URL (opens in a new tab). */
   githubUrl?: string;
   /** Optional live deployment URL (button rendered only when provided). */
   liveUrl?: string;
-  /** Optional preview image URL displayed in the details drawer. */
+  /** Optional preview image URL for host integrations. */
   imageUrl?: string;
-  /** Marks standout projects with a larger, ornate jewel socket. */
+  /** Marks standout projects with a slightly larger node. */
   featured?: boolean;
 }
 
@@ -65,6 +67,8 @@ export interface ProjectEdge {
   from: string;
   /** Target project `id`. */
   to: string;
+  /** Optional visual waypoints sharing existing paths; not logical dependencies. */
+  via?: string[];
   /** Optional relationship label (e.g., "C -> Graphics", "Shared Stack"). */
   label?: string;
 }
@@ -83,31 +87,10 @@ export interface ProjectGraphData {
  */
 export interface ComputedNode extends ProjectNode {
   computedPosition: Vec3Tuple;
-  /** Normalized category key for case-insensitive filtering. */
+  /** Normalized category key for halo colors. */
   normalizedCategory: string;
   /** IDs of directly connected neighbor nodes. */
   neighbors: string[];
-}
-
-/**
- * Active UI filter criteria shared between the 3D scene and List view.
- */
-export interface FilterState {
-  query: string;
-  category: string; // 'all' or normalized category string
-  technology: string; // 'all' or exact technology string
-}
-
-/**
- * Visual theme tokens passed into the 3D scene and Shadow DOM CSS variables.
- */
-export type GraphThemeName = 'astrolabe' | 'rpg' | 'holy-graph' | 'cyber' | 'minimal';
-
-export interface GraphTheme {
-  name: GraphThemeName;
-  accentColor: string;
-  bgColor: string;
-  transparent: boolean;
 }
 
 /**

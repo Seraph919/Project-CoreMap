@@ -1,162 +1,643 @@
 {
   "rings": [
-    { "id": "rank-0", "label": "Rank 00 · Origin", "radius": 0, "color": "#00babc" },
-    { "id": "rank-1", "label": "Rank 01 · C Basics", "radius": 4.2, "color": "#00babc" },
-    { "id": "rank-2", "label": "Rank 02 · Algorithms", "radius": 7.6, "color": "#14b8a6" },
-    { "id": "rank-3", "label": "Rank 03 · Systems", "radius": 11.0, "color": "#0ea5e9" },
-    { "id": "rank-4", "label": "Rank 04 · Graphics & Net", "radius": 14.5, "color": "#38bdf8" },
-    { "id": "rank-5", "label": "Rank 05 · Full-Stack", "radius": 18.0, "color": "#22d3ee" }
+    {
+      "id": "rank-0",
+      "label": "Foundations",
+      "radius": 0
+    },
+    {
+      "id": "rank-1",
+      "label": "C & Linux",
+      "radius": 4.8
+    },
+    {
+      "id": "rank-2",
+      "label": "Algorithms & signals",
+      "radius": 8.8
+    },
+    {
+      "id": "rank-3",
+      "label": "Systems & networking",
+      "radius": 12.8
+    },
+    {
+      "id": "rank-4",
+      "label": "Graphics & C++",
+      "radius": 17
+    },
+    {
+      "id": "rank-5",
+      "label": "Infrastructure",
+      "radius": 21
+    },
+    {
+      "id": "rank-6",
+      "label": "Advanced projects",
+      "radius": 25
+    },
+    {
+      "id": "rank-7",
+      "label": "Personal projects",
+      "radius": 29.5
+    },
+    {
+      "id": "rank-8",
+      "label": "Integrations",
+      "radius": 34
+    }
   ],
   "nodes": [
     {
       "id": "libft",
       "title": "Libft",
       "category": "core",
-      "ringId": "rank-0",
       "status": "completed",
-      "role": "Solo Developer",
-      "description": "Custom C standard library re-implementation covering memory allocation, string manipulation, and singly linked lists built from scratch with zero external dependencies.",
-      "technologies": ["C", "Makefile", "Memory Management"],
-      "githubUrl": "https://github.com/example-student/libft"
+      "role": "42 project",
+      "description": "Custom C standard library.",
+      "technologies": [
+        "C"
+      ],
+      "ringId": "rank-0"
     },
     {
       "id": "ft_printf",
       "title": "ft_printf",
       "category": "core",
-      "ringId": "rank-1",
       "status": "completed",
-      "role": "Solo Developer",
-      "description": "Variadic formatted output engine replicating libc printf conversions, flags, width, and precision handling.",
-      "technologies": ["C", "Variadic Functions", "Makefile"],
-      "githubUrl": "https://github.com/example-student/ft_printf"
+      "role": "42 project",
+      "description": "Formatted output implementation.",
+      "technologies": [
+        "C"
+      ],
+      "ringId": "rank-1"
     },
     {
-      "id": "get_next_line",
-      "title": "get_next_line",
+      "id": "get-next-line",
+      "title": "Get Next Line",
       "category": "core",
-      "ringId": "rank-1",
       "status": "completed",
-      "role": "Solo Developer",
-      "description": "Buffered file-descriptor line reader supporting multiple simultaneous file descriptors with configurable buffer sizes and zero leaks.",
-      "technologies": ["C", "File Descriptors", "Static Buffers"],
-      "githubUrl": "https://github.com/example-student/get_next_line"
+      "role": "42 project",
+      "description": "Reads a file descriptor line by line.",
+      "technologies": [
+        "C"
+      ],
+      "ringId": "rank-1"
     },
     {
-      "id": "push_swap",
-      "title": "push_swap",
+      "id": "born2beroot",
+      "title": "Born2beroot",
       "category": "core",
-      "ringId": "rank-2",
       "status": "completed",
-      "role": "Solo Developer",
-      "description": "Stack-sorting optimizer using a Turk/radix hybrid strategy to sort 500 integers in under 5,500 restricted stack operations.",
-      "technologies": ["C", "Algorithms", "Data Structures"],
-      "githubUrl": "https://github.com/example-student/push_swap"
+      "role": "42 project",
+      "description": "Linux server administration and virtualization.",
+      "technologies": [
+        "Linux",
+        "System administration"
+      ],
+      "ringId": "rank-1"
+    },
+    {
+      "id": "push-swap",
+      "title": "Push Swap",
+      "category": "core",
+      "status": "completed",
+      "role": "42 project",
+      "description": "Stack-sorting algorithms with constrained operations.",
+      "technologies": [
+        "C",
+        "Algorithms"
+      ],
+      "ringId": "rank-2"
+    },
+    {
+      "id": "minitalk",
+      "title": "Minitalk",
+      "category": "core",
+      "status": "completed",
+      "role": "42 project",
+      "description": "Interprocess communication using UNIX signals.",
+      "technologies": [
+        "C",
+        "UNIX signals"
+      ],
+      "ringId": "rank-2"
+    },
+    {
+      "id": "so-long",
+      "title": "So Long",
+      "category": "core",
+      "status": "completed",
+      "role": "42 project",
+      "description": "Small 2D game built with MiniLibX.",
+      "technologies": [
+        "C",
+        "MiniLibX"
+      ],
+      "ringId": "rank-2"
+    },
+    {
+      "id": "philosophers",
+      "title": "Philosophers",
+      "category": "core",
+      "status": "completed",
+      "role": "42 project",
+      "description": "Concurrent resource management and synchronization.",
+      "technologies": [
+        "C",
+        "Concurrency"
+      ],
+      "ringId": "rank-3"
     },
     {
       "id": "minishell",
-      "title": "minishell",
+      "title": "Minishell",
       "category": "core",
-      "ringId": "rank-3",
       "status": "completed",
-      "role": "Systems Co-Author",
-      "description": "POSIX-inspired interactive Unix shell with lexer, AST parser, heredocs, pipes, redirections, environment expansion, and POSIX signal handling.",
-      "technologies": ["C", "POSIX", "Unix Processes", "Signals"],
-      "githubUrl": "https://github.com/example-student/minishell"
+      "role": "42 project",
+      "description": "Shell implementation using UNIX processes.",
+      "technologies": [
+        "C",
+        "UNIX processes"
+      ],
+      "ringId": "rank-3"
+    },
+    {
+      "id": "netpractice",
+      "title": "NetPractice",
+      "category": "core",
+      "status": "completed",
+      "role": "42 project",
+      "description": "IP addressing, subnetting and network configuration.",
+      "technologies": [
+        "TCP/IP",
+        "Networking"
+      ],
+      "ringId": "rank-3"
     },
     {
       "id": "cub3d",
-      "title": "cub3d",
+      "title": "Cub3D",
       "category": "core",
-      "ringId": "rank-4",
       "status": "completed",
-      "role": "Graphics Lead",
-      "description": "Wolfenstein-style 3D raycasting engine in C using MiniLibX with DDA wall traversal, textured sprites, minimap overlay, and smooth collision.",
-      "technologies": ["C", "Raycasting", "MiniLibX", "Linear Algebra"],
-      "githubUrl": "https://github.com/example-student/cub3d"
+      "role": "42 project",
+      "description": "First-person rendering with raycasting.",
+      "technologies": [
+        "C",
+        "Raycasting"
+      ],
+      "ringId": "rank-4"
     },
     {
-      "id": "ft_irc",
-      "title": "ft_irc",
+      "id": "cpp-00",
+      "title": "CPP Module 00",
       "category": "core",
-      "ringId": "rank-4",
       "status": "completed",
-      "role": "Backend Architect",
-      "description": "Non-blocking RFC-compliant IRC server written in C++98 using poll() multiplexing, channel operators, and real-time client state machines.",
-      "technologies": ["C++98", "TCP Sockets", "poll()", "Networking"],
-      "githubUrl": "https://github.com/example-student/ft_irc"
+      "role": "42 project",
+      "description": "Namespaces, streams, classes and basic object-oriented programming.",
+      "technologies": [
+        "C++",
+        "C++ fundamentals"
+      ],
+      "ringId": "rank-4",
+      "cluster": "CPP 00–04",
+      "glyph": "00"
+    },
+    {
+      "id": "cpp-01",
+      "title": "CPP Module 01",
+      "category": "core",
+      "status": "completed",
+      "role": "42 project",
+      "description": "Dynamic allocation, pointers, references and object lifetimes.",
+      "technologies": [
+        "C++",
+        "Memory and references"
+      ],
+      "ringId": "rank-4",
+      "cluster": "CPP 00–04",
+      "glyph": "01"
+    },
+    {
+      "id": "cpp-02",
+      "title": "CPP Module 02",
+      "category": "core",
+      "status": "completed",
+      "role": "42 project",
+      "description": "Operator overloading, fixed-point numbers and canonical class form.",
+      "technologies": [
+        "C++",
+        "Ad-hoc polymorphism"
+      ],
+      "ringId": "rank-4",
+      "cluster": "CPP 00–04",
+      "glyph": "02"
+    },
+    {
+      "id": "cpp-03",
+      "title": "CPP Module 03",
+      "category": "core",
+      "status": "completed",
+      "role": "42 project",
+      "description": "Class hierarchies and inheritance in C++.",
+      "technologies": [
+        "C++",
+        "Inheritance"
+      ],
+      "ringId": "rank-4",
+      "cluster": "CPP 00–04",
+      "glyph": "03"
+    },
+    {
+      "id": "cpp-04",
+      "title": "CPP Module 04",
+      "category": "core",
+      "status": "completed",
+      "role": "42 project",
+      "description": "Virtual functions, abstract classes and interfaces.",
+      "technologies": [
+        "C++",
+        "Subtype polymorphism"
+      ],
+      "ringId": "rank-4",
+      "cluster": "CPP 00–04",
+      "glyph": "04"
+    },
+    {
+      "id": "cpp-05",
+      "title": "CPP Module 05",
+      "category": "core",
+      "status": "completed",
+      "role": "42 project",
+      "description": "Exception handling, bureaucrat classes and form validation.",
+      "technologies": [
+        "C++",
+        "Exceptions"
+      ],
+      "ringId": "rank-5",
+      "cluster": "CPP 05–09",
+      "glyph": "05"
+    },
+    {
+      "id": "cpp-06",
+      "title": "CPP Module 06",
+      "category": "core",
+      "status": "completed",
+      "role": "42 project",
+      "description": "Explicit conversions, serialization and runtime type identification.",
+      "technologies": [
+        "C++",
+        "C++ casts"
+      ],
+      "ringId": "rank-5",
+      "cluster": "CPP 05–09",
+      "glyph": "06"
+    },
+    {
+      "id": "cpp-07",
+      "title": "CPP Module 07",
+      "category": "core",
+      "status": "completed",
+      "role": "42 project",
+      "description": "Generic functions and classes using templates.",
+      "technologies": [
+        "C++",
+        "Templates"
+      ],
+      "ringId": "rank-5",
+      "cluster": "CPP 05–09",
+      "glyph": "07"
+    },
+    {
+      "id": "cpp-08",
+      "title": "CPP Module 08",
+      "category": "core",
+      "status": "completed",
+      "role": "42 project",
+      "description": "Container adapters, iterators and standard algorithms.",
+      "technologies": [
+        "C++",
+        "STL containers"
+      ],
+      "ringId": "rank-5",
+      "cluster": "CPP 05–09",
+      "glyph": "08"
+    },
+    {
+      "id": "cpp-09",
+      "title": "CPP Module 09",
+      "category": "core",
+      "status": "completed",
+      "role": "42 project",
+      "description": "Container-based exercises, including merge-insertion sorting.",
+      "technologies": [
+        "C++",
+        "STL algorithms"
+      ],
+      "ringId": "rank-5",
+      "cluster": "CPP 05–09",
+      "glyph": "09"
+    },
+    {
+      "id": "webserv",
+      "title": "Webserv",
+      "category": "core",
+      "status": "completed",
+      "role": "42 project",
+      "description": "HTTP server implementation.",
+      "technologies": [
+        "C++",
+        "HTTP server"
+      ],
+      "ringId": "rank-5"
+    },
+    {
+      "id": "inception",
+      "title": "Inception",
+      "category": "core",
+      "status": "completed",
+      "role": "42 project",
+      "description": "Containerized infrastructure.",
+      "technologies": [
+        "Docker",
+        "Linux",
+        "Nginx"
+      ],
+      "ringId": "rank-5"
     },
     {
       "id": "ft_transcendence",
-      "title": "ft_transcendence",
+      "title": "ft_transcendence (Guild Chat)",
       "category": "core",
-      "ringId": "rank-5",
       "status": "completed",
-      "role": "Full-Stack & 3D Lead",
-      "description": "Real-time multiplayer Pong platform featuring OAuth2, WebSocket matchmaking, tournament brackets, live chat, and a Three.js arena.",
-      "technologies": ["TypeScript", "Three.js", "Node.js", "WebSockets", "Docker", "PostgreSQL"],
-      "githubUrl": "https://github.com/example-student/ft_transcendence",
-      "liveUrl": "https://transcendence-demo.example.dev",
+      "role": "42 project",
+      "description": "Full-stack chat platform with microservices and deployment infrastructure.",
+      "technologies": [
+        "Full-stack",
+        "Microservices",
+        "DevOps"
+      ],
+      "ringId": "rank-6",
+      "githubUrl": "https://github.com/Seraph919/guild-chat.tech",
       "featured": true
     },
     {
-      "id": "tinyshell-wasm",
-      "title": "TinyShell WASM",
-      "category": "personal",
+      "id": "ft_resume",
+      "title": "ft_resume",
+      "category": "core",
       "status": "completed",
-      "role": "Solo Developer",
-      "description": "Browser-based interactive Unix shell compiled from C to WebAssembly with an in-memory virtual filesystem for teaching CLI basics.",
-      "technologies": ["C", "WebAssembly", "TypeScript", "Emscripten"],
-      "githubUrl": "https://github.com/example-student/tinyshell-wasm",
-      "liveUrl": "https://tinyshell.example.dev"
+      "role": "42 project",
+      "description": "Professional development and resume preparation.",
+      "technologies": [
+        "Professional development"
+      ],
+      "ringId": "rank-6"
     },
     {
-      "id": "rayforge-studio",
-      "title": "RayForge Studio",
-      "category": "personal",
-      "status": "completed",
-      "role": "Creator & Graphics Engineer",
-      "description": "WebGL map editor and live 3D raycaster visualizer inspired by cub3d, letting developers paint sectors and export .cub maps instantly.",
-      "technologies": ["TypeScript", "Three.js", "WebGL", "Vite"],
-      "githubUrl": "https://github.com/example-student/rayforge-studio",
-      "liveUrl": "https://rayforge.example.dev",
-      "featured": true
-    },
-    {
-      "id": "pulsechat",
-      "title": "PulseChat",
-      "category": "hackathon",
-      "status": "completed",
-      "role": "Backend & Protocol Engineer",
-      "description": "Lightweight end-to-end encrypted developer chat bridge built in 36 hours, translating WebSocket rooms to classic IRC clients.",
-      "technologies": ["TypeScript", "WebSockets", "Node.js", "Docker"],
-      "githubUrl": "https://github.com/example-student/pulsechat",
-      "liveUrl": "https://pulsechat.example.dev"
-    },
-    {
-      "id": "constellation-wc",
-      "title": "Holy Graph 3D",
-      "category": "personal",
+      "id": "java-modules",
+      "title": "Java Modules",
+      "category": "core",
       "status": "in-progress",
-      "role": "Lead Architect",
-      "description": "Framework-agnostic Three.js Web Component turning any developer's project JSON into an embeddable 3D orbital constellation.",
-      "technologies": ["TypeScript", "Three.js", "Web Components", "Vite"],
-      "githubUrl": "https://github.com/example-student/project-graph-wc",
-      "featured": true
+      "role": "42 project",
+      "description": "Ongoing Java Piscine.",
+      "technologies": [
+        "Java"
+      ],
+      "ringId": "rank-6"
+    },
+    {
+      "id": "store-studio",
+      "title": "Store Studio",
+      "category": "personal",
+      "status": "completed",
+      "role": "Personal project",
+      "description": "Self-hosted e-commerce platform.",
+      "technologies": [
+        "Full-stack",
+        "Java",
+        "Spring Boot"
+      ],
+      "githubUrl": "https://github.com/Seraph919/Store-Studio",
+      "liveUrl": "https://storestudio.asoudani.dev/",
+      "featured": true,
+      "ringId": "rank-7"
+    },
+    {
+      "id": "store-studio-mcp",
+      "title": "Store Studio MCP Server",
+      "category": "personal",
+      "status": "completed",
+      "role": "Personal project",
+      "description": "AI-agent integration for e-commerce management.",
+      "technologies": [
+        "Python",
+        "MCP"
+      ],
+      "githubUrl": "https://github.com/Seraph919/Store-Studio-MCP-Server",
+      "ringId": "rank-8"
+    },
+    {
+      "id": "dailycode",
+      "title": "DailyCode",
+      "category": "personal",
+      "status": "completed",
+      "role": "Personal project",
+      "description": "Discord coding challenges and leaderboards.",
+      "technologies": [
+        "Discord",
+        "Backend"
+      ],
+      "githubUrl": "https://github.com/Seraph919/DailyCode",
+      "liveUrl": "https://dailycode.asoudani.dev/",
+      "ringId": "rank-7"
+    },
+    {
+      "id": "gspace",
+      "title": "GSpace",
+      "category": "personal",
+      "status": "completed",
+      "role": "Personal project",
+      "description": "Application with a dedicated release repository.",
+      "technologies": [],
+      "ringId": "rank-7"
+    },
+    {
+      "id": "ai-arcade",
+      "title": "1337 AI Arcade",
+      "category": "personal",
+      "status": "completed",
+      "role": "Club project",
+      "description": "Challenge management and leaderboard platform.",
+      "technologies": [
+        "Full-stack",
+        "Leaderboard"
+      ],
+      "githubUrl": "https://github.com/1337-Artificial-Intelligence/1337-ai-arcade",
+      "ringId": "rank-7"
     }
   ],
   "edges": [
-    { "from": "libft", "to": "ft_printf", "label": "Core dependency" },
-    { "from": "libft", "to": "get_next_line", "label": "Core dependency" },
-    { "from": "ft_printf", "to": "push_swap" },
-    { "from": "get_next_line", "to": "minishell" },
-    { "from": "push_swap", "to": "minishell" },
-    { "from": "minishell", "to": "cub3d" },
-    { "from": "minishell", "to": "ft_irc" },
-    { "from": "cub3d", "to": "ft_transcendence" },
-    { "from": "ft_irc", "to": "ft_transcendence" },
-    { "from": "minishell", "to": "tinyshell-wasm", "label": "Compiled to WASM" },
-    { "from": "cub3d", "to": "rayforge-studio", "label": "Evolved to WebGL" },
-    { "from": "ft_irc", "to": "pulsechat", "label": "Shared IRC protocol" },
-    { "from": "ft_transcendence", "to": "constellation-wc", "label": "Shared Three.js stack" }
+    {
+      "from": "libft",
+      "to": "ft_printf",
+      "label": "Portfolio progression"
+    },
+    {
+      "from": "libft",
+      "to": "get-next-line",
+      "label": "Portfolio progression"
+    },
+    {
+      "from": "libft",
+      "to": "born2beroot",
+      "label": "Portfolio progression"
+    },
+    {
+      "from": "ft_printf",
+      "to": "push-swap",
+      "label": "Portfolio progression"
+    },
+    {
+      "from": "get-next-line",
+      "to": "minitalk",
+      "label": "Portfolio progression"
+    },
+    {
+      "from": "get-next-line",
+      "to": "so-long",
+      "label": "Portfolio progression"
+    },
+    {
+      "from": "minitalk",
+      "to": "philosophers",
+      "label": "Portfolio progression"
+    },
+    {
+      "from": "push-swap",
+      "to": "minishell",
+      "label": "Portfolio progression"
+    },
+    {
+      "from": "born2beroot",
+      "to": "netpractice",
+      "label": "Portfolio progression"
+    },
+    {
+      "from": "so-long",
+      "to": "cub3d",
+      "label": "Portfolio progression"
+    },
+    {
+      "from": "minishell",
+      "to": "cpp-00",
+      "label": "Portfolio progression"
+    },
+    {
+      "from": "cpp-09",
+      "to": "webserv",
+      "label": "Portfolio progression",
+      "via": [
+        "cpp-08",
+        "java-modules",
+        "ft_resume",
+        "ft_transcendence"
+      ]
+    },
+    {
+      "from": "netpractice",
+      "to": "inception",
+      "label": "Portfolio progression"
+    },
+    {
+      "from": "webserv",
+      "to": "ft_transcendence",
+      "label": "Portfolio progression"
+    },
+    {
+      "from": "inception",
+      "to": "ft_resume",
+      "label": "Portfolio progression"
+    },
+    {
+      "from": "cpp-09",
+      "to": "java-modules",
+      "label": "Portfolio progression",
+      "via": [
+        "cpp-08"
+      ]
+    },
+    {
+      "from": "ft_transcendence",
+      "to": "store-studio",
+      "label": "Portfolio progression"
+    },
+    {
+      "from": "store-studio",
+      "to": "store-studio-mcp",
+      "label": "Portfolio progression"
+    },
+    {
+      "from": "ft_transcendence",
+      "to": "dailycode",
+      "label": "Portfolio progression"
+    },
+    {
+      "from": "inception",
+      "to": "gspace",
+      "label": "Portfolio progression"
+    },
+    {
+      "from": "ft_transcendence",
+      "to": "ai-arcade",
+      "label": "Portfolio progression"
+    },
+    {
+      "from": "cpp-00",
+      "to": "cpp-01",
+      "label": "C++ progression"
+    },
+    {
+      "from": "cpp-01",
+      "to": "cpp-02",
+      "label": "C++ progression"
+    },
+    {
+      "from": "cpp-02",
+      "to": "cpp-03",
+      "label": "C++ progression"
+    },
+    {
+      "from": "cpp-03",
+      "to": "cpp-04",
+      "label": "C++ progression"
+    },
+    {
+      "from": "cpp-04",
+      "to": "cpp-05",
+      "label": "C++ progression",
+      "via": [
+        "cpp-03",
+        "cpp-02"
+      ]
+    },
+    {
+      "from": "cpp-05",
+      "to": "cpp-06",
+      "label": "C++ progression"
+    },
+    {
+      "from": "cpp-06",
+      "to": "cpp-07",
+      "label": "C++ progression"
+    },
+    {
+      "from": "cpp-07",
+      "to": "cpp-08",
+      "label": "C++ progression"
+    },
+    {
+      "from": "cpp-08",
+      "to": "cpp-09",
+      "label": "C++ progression"
+    }
   ]
 }
