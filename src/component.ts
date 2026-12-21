@@ -1,12 +1,13 @@
 import { computeGraphLayout, filterValidEdges, resolveGraphRings } from './layout';
 import { ProjectGraphScene } from './scene';
-import type { ProjectGraphData, ProjectSelectEventDetail } from './types';
+import { THEME_PRESETS, resolveThemeName } from './themes';
+import type { GraphThemeName, ProjectGraphData, ProjectSelectEventDetail } from './types';
 import { ProjectGraphUI } from './ui';
 import { readProjectResponse, validateProjectData } from './data';
 
-/** Embeddable, dependency-driven Astrolabe project graph. */
+/** Embeddable, dependency-driven project graph with switchable visual themes. */
 export class ProjectGraphElement extends HTMLElement {
-  public static get observedAttributes(): string[] { return ['src']; }
+  public static get observedAttributes(): string[] { return ['src', 'theme']; }
   private readonly shadow = this.attachShadow({ mode: 'open' });
   private ui: ProjectGraphUI | null = null;
   private scene: ProjectGraphScene | null = null;
@@ -14,8 +15,16 @@ export class ProjectGraphElement extends HTMLElement {
   private intersectionObserver: IntersectionObserver | null = null;
   private fetchController: AbortController | null = null;
   private rawData: ProjectGraphData | null = null;
+  private activeTheme: GraphThemeName = 'astrolabe';
   private isMounted = false;
   private lastError: string | null = null;
+
+  public get theme(): GraphThemeName { return this.activeTheme; }
+  public set theme(value: GraphThemeName) {
+    const next = resolveThemeName(value);
+    if (this.getAttribute('theme') !== next) this.setAttribute('theme', next);
+    else this.applyTheme(next);
+  }
 
   public get data(): ProjectGraphData | null { return this.rawData; }
   public set data(value: ProjectGraphData | null) {
@@ -56,7 +65,9 @@ export class ProjectGraphElement extends HTMLElement {
   public connectedCallback(): void {
     if (this.isMounted) return;
     this.isMounted = true;
+    this.activeTheme = resolveThemeName(this.getAttribute('theme'));
     this.ui = new ProjectGraphUI(this.shadow, () => this.scene?.closeFocus());
+    this.ui.setTheme(this.activeTheme);
     try {
       this.scene = new ProjectGraphScene(this.ui.stageEl, {
         onNodeSelect: project => {
@@ -67,6 +78,7 @@ export class ProjectGraphElement extends HTMLElement {
         },
         getDetailsInsets: () => this.ui?.getDetailsInsets() ?? { left: 0, right: 0, bottom: 0 },
       });
+      this.scene.setTheme(this.activeTheme);
     } catch (error) {
       console.error('[project-graph]', error);
       this.reportError(new Error('Unable to initialize the graph. WebGL may be unavailable.'));
@@ -89,7 +101,23 @@ export class ProjectGraphElement extends HTMLElement {
   }
 
   public attributeChangedCallback(name: string, oldValue: string | null, newValue: string | null): void {
-    if (this.isMounted && name === 'src' && oldValue !== newValue && newValue) void this.loadFromSrc(newValue);
+    if (oldValue === newValue) return;
+    if (name === 'theme') {
+      this.applyTheme(resolveThemeName(newValue));
+      return;
+    }
+    if (this.isMounted && name === 'src' && newValue) void this.loadFromSrc(newValue);
+  }
+
+  private applyTheme(next: GraphThemeName): void {
+    const layoutChanged = THEME_PRESETS[next].layout !== THEME_PRESETS[this.activeTheme].layout;
+    this.activeTheme = next;
+    this.ui?.setTheme(next);
+    this.scene?.setTheme(next);
+    if (this.isMounted && this.rawData) {
+      if (layoutChanged) this.scene?.resetFocus(true);
+      this.hydrateData(this.rawData);
+    }
   }
 
   public disconnectedCallback(): void {
@@ -134,7 +162,8 @@ export class ProjectGraphElement extends HTMLElement {
     // Validate and compute before replacing the currently displayed data.
     try {
       const rings = resolveGraphRings(data);
-      const nodes = computeGraphLayout(data, rings);
+      const layout = THEME_PRESETS[this.activeTheme].layout;
+      const nodes = computeGraphLayout(data, rings, layout);
       this.scene?.setGraphData(rings, nodes, filterValidEdges(nodes, data.edges));
       this.rawData = data;
       this.lastError = null;
@@ -145,7 +174,8 @@ export class ProjectGraphElement extends HTMLElement {
       if (this.rawData && this.rawData !== data) {
         try {
           const rings = resolveGraphRings(this.rawData);
-          const nodes = computeGraphLayout(this.rawData, rings);
+          const layout = THEME_PRESETS[this.activeTheme].layout;
+          const nodes = computeGraphLayout(this.rawData, rings, layout);
           this.scene?.setGraphData(rings, nodes, filterValidEdges(nodes, this.rawData.edges));
         } catch { /* The error below remains visible if WebGL itself failed. */ }
       }

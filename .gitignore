@@ -1,5 +1,9 @@
 node_modules/
 dist/
-
-
 dist-demo/
+*.log
+*.tgz
+.DS_Store
+
+# Keep promo/out/promo.gif tracked for README.md; ignore the large MP4 master
+promo/out/promo.mp4

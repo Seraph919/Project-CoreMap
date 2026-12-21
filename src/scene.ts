@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { ASTROLABE, categoryColor } from './themes';
+import { THEME_PRESETS, themeCategoryColor } from './themes';
 import { countProjects } from './layout';
-import { drawThemeGuides, flatSocket, buildProjectNetwork, sampleRoute, routeRibbon, type ProjectRouting } from './theme-geometry';
+import { drawThemeGuides, flatSocket, buildProjectNetwork, buildSpiderWebNetwork, sampleRoute, routeRibbon, type ProjectRouting } from './theme-geometry';
 import { fitViewport, panViewport, zoomViewport, focusViewport, interpolateViewport, insetViewSize, offsetViewport } from './viewport';
 import type { Viewport, ViewInsets } from './viewport';
 import {
@@ -10,6 +10,7 @@ import {
 } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import type {
   ComputedNode,
+  GraphThemeName,
   ProjectEdge,
   RingDefinition,
 } from './types';
@@ -43,7 +44,7 @@ interface NodeVisual {
 
 interface EdgeVisual {
   routeId: string;
-  material: THREE.LineBasicMaterial;
+  material: THREE.LineBasicMaterial | THREE.MeshBasicMaterial;
   baseOpacity: number;
   targetOpacity: number;
 }
@@ -78,6 +79,7 @@ interface DragPoint {
 export class ProjectGraphScene {
   private readonly container: HTMLElement;
   private readonly callbacks: SceneCallbacks;
+  private theme: GraphThemeName = 'astrolabe';
 
   private readonly scene: THREE.Scene;
   private readonly camera: THREE.OrthographicCamera;
@@ -191,6 +193,9 @@ export class ProjectGraphScene {
     this.labelRenderer.domElement.style.overflow = 'hidden';
     this.container.appendChild(this.labelRenderer.domElement);
 
+    this.ringsGroup.renderOrder = 0;
+    this.edgesGroup.renderOrder = 1;
+    this.nodesGroup.renderOrder = 3;
     this.graphRoot.add(this.ringsGroup, this.edgesGroup, this.nodesGroup);
     this.scene.add(this.graphRoot);
 
@@ -216,6 +221,17 @@ export class ProjectGraphScene {
     this.startLoop();
   }
 
+  public setTheme(theme: GraphThemeName): void {
+    this.theme = theme;
+    const preset = THEME_PRESETS[theme];
+    if (this.starField) {
+      const mat = this.starField.material as THREE.PointsMaterial;
+      mat.color.set(preset.guide);
+      mat.opacity = preset.dust;
+      this.starField.visible = preset.dust > 0;
+    }
+  }
+
   /**
    * Rebuilds all edges and project nodes from freshly computed layout data.
    */
@@ -224,7 +240,9 @@ export class ProjectGraphScene {
     nodes: ComputedNode[],
     edges: ProjectEdge[],
   ): void {
-    const routing = buildProjectNetwork(nodes, edges);
+    const preset = THEME_PRESETS[this.theme];
+    const isFan = preset.layout === 'fan';
+    const routing = isFan ? buildProjectNetwork(nodes, edges, 'fan') : buildSpiderWebNetwork(nodes, edges, rings);
     const previousSelection = this.selectedNodeId;
     const hadGraph = this.framingPoints.length > 0;
     const wasOverview = this.isAtOverview();
@@ -232,7 +250,6 @@ export class ProjectGraphScene {
     this.clearGraphEntities();
 
     this.framingPoints.length = 0;
-    // Retain the astrolabe engraving, but stop it at the occupied lower boundary.
     const maxRing = Math.max(4, ...rings.map(ring => ring.radius));
     const outer = Math.max(maxRing + 2.4, ...nodes.map(node => Math.hypot(node.computedPosition[0], node.computedPosition[2]) + 2.3));
     const maxZ = Math.max(0, ...nodes.map(node => node.computedPosition[2])) + 1.15;
@@ -241,12 +258,18 @@ export class ProjectGraphScene {
       .map(node => Math.round(Math.hypot(node.computedPosition[0], node.computedPosition[2]) * 10) / 10))]
       .filter(radius => radius > maxRing + .5);
     const tracks = [...rings, ...outerTracks.map(radius => ({ id: 'outer-' + radius, label: '', radius }))];
-    drawThemeGuides(this.ringsGroup, tracks, outer, maxZ, this.disposableResources);
+    drawThemeGuides(this.ringsGroup, tracks, outer, maxZ, this.disposableResources, this.theme);
+    if (!isFan) {
+      this.framingPoints.push(
+        new THREE.Vector3(-outer - 1.5, 0, -outer - 1.5),
+        new THREE.Vector3(outer + 1.5, 0, outer + 1.5),
+      );
+    }
     this.cameraHeight = Math.max(100, ...nodes.map(node => node.computedPosition[1] + 20));
     this.camera.far = Math.max(400, this.cameraHeight - Math.min(0, ...nodes.map(node => node.computedPosition[1])) + 100);
     const root = nodes.find(node => node.id === 'libft') ?? nodes.find(node => Math.hypot(node.computedPosition[0], node.computedPosition[2]) < .1) ?? nodes[0];
     this.rootId = root?.id ?? null;
-    if (root) {
+    if (root && isFan) {
       const el = document.createElement('div');
       el.className = 'pg-counter';
       const count = document.createElement('strong');
@@ -263,20 +286,22 @@ export class ProjectGraphScene {
     for (const node of nodes) {
       const [x, y, z] = node.computedPosition;
       this.framingPoints.push(new THREE.Vector3(x, y, z));
-      const baseColor = new THREE.Color(categoryColor(node.normalizedCategory));
+      const nodeHex = themeCategoryColor(this.theme, node.normalizedCategory);
+      const baseColor = new THREE.Color(nodeHex);
       const central = node.id === this.rootId;
       const inProgress = node.status === 'in-progress';
       const group = new THREE.Group();
       group.position.set(x, y, z);
-      const { coreMaterial, socketMaterials, accentRingMaterial } = flatSocket(group, node, baseColor, this.disposableResources, this.pickTargets);
+      const { coreMaterial, socketMaterials, accentRingMaterial } = flatSocket(group, node, baseColor, this.disposableResources, this.pickTargets, this.theme);
       const haloMaterial = new THREE.SpriteMaterial({
-        map: this.glowTexture, color: baseColor, transparent: true, opacity: .23,
+        map: this.glowTexture, color: baseColor, transparent: true, opacity: preset.glow * .26,
         depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
       });
       const halo = new THREE.Sprite(haloMaterial);
       halo.position.y = .05;
-      const haloSize = 5.0;
+      const haloSize = preset.glow > 0 ? (isFan ? 5.0 : 4.2) : 0.01;
       halo.scale.set(haloSize, haloSize, 1);
+      halo.visible = preset.glow > 0;
       group.add(halo);
       this.disposableResources.push(haloMaterial);
 
@@ -288,7 +313,7 @@ export class ProjectGraphScene {
       if (inProgress) labelEl.classList.add('is-progress');
       labelEl.textContent = node.cluster ? node.glyph ?? node.title : node.title;
       labelEl.title = node.title + ' · ' + node.technologies.join(', ');
-      labelEl.style.setProperty('--pg-node-color', categoryColor(node.normalizedCategory));
+      labelEl.style.setProperty('--pg-node-color', nodeHex);
       labelEl.addEventListener('click', () => {
         this.setInteractiveZoom(true);
         this.focusNode(node.id);
@@ -305,11 +330,12 @@ export class ProjectGraphScene {
       this.nodesGroup.add(group);
       const baseScale = node.cluster ? .60 : central ? 1.13 : node.featured ? 1.10 : 1;
       group.scale.setScalar(baseScale);
+      const baseGlow = preset.glow * .24;
       this.nodeVisuals.set(node.id, {
         data: node, group, coreMaterial, coreColor: coreMaterial.color.clone(), socketMaterials, haloMaterial, accentRingMaterial,
         labelObject, labelEl, labelWidth: 0, labelHeight: 0, baseColor, baseScale,
         targetScale: baseScale, targetOpacity: 1, currentOpacity: 1,
-        targetGlow: .22, currentGlow: .22, phase: this.nodeVisuals.size * 1.37,
+        targetGlow: baseGlow, currentGlow: baseGlow, phase: this.nodeVisuals.size * 1.37,
       });
     }
 
@@ -331,16 +357,77 @@ export class ProjectGraphScene {
       this.clusterLabels.push({ label, members: members.map(node => node.id) });
     }
 
-    // Neutral traces remain visible while their luminous beams are disabled.
+    // Astrolabe: Jedi Fallen Order–style luminous planar tree ribbons + crisp corner/fork junction dots.
+    // All other circular themes keep their exact thin spider-web lines untouched.
     this.routing = routing;
-    for (const { id, curve } of this.routing.segments) {
-      const points = sampleRoute(curve);
-      const geo = new THREE.BufferGeometry().setFromPoints(points);
-      const baseOpacity = .30;
-      const material = new THREE.LineBasicMaterial({ color: ASTROLABE.idleEdge, transparent: true, opacity: baseOpacity, depthWrite: false, toneMapped: false });
-      this.edgesGroup.add(new THREE.Line(geo, material));
-      this.disposableResources.push(geo, material);
-      this.edgeVisuals.push({ routeId: id, material, baseOpacity, targetOpacity: baseOpacity });
+    if (isFan) {
+      const juncKinds = new Map<string, { point: THREE.Vector3; kinds: Set<string>; deg: number }>();
+      const noteEnd = (key: string, pt: THREE.Vector3, kind: string) => {
+        const entry = juncKinds.get(key) ?? { point: pt.clone(), kinds: new Set<string>(), deg: 0 };
+        entry.kinds.add(kind);
+        entry.deg++;
+        juncKinds.set(key, entry);
+      };
+      for (const { id, curve, kind, from, to } of this.routing.segments) {
+        const points = sampleRoute(curve).map(p => p.clone().setY(-.30));
+        const geo = routeRibbon(points, .068, true);
+        const baseOpacity = .62;
+        const material = new THREE.MeshBasicMaterial({
+          color: '#cbd7e6',
+          transparent: true,
+          opacity: baseOpacity,
+          depthWrite: false,
+          toneMapped: false,
+        });
+        const mesh = new THREE.Mesh(geo, material);
+        mesh.renderOrder = 1;
+        this.edgesGroup.add(mesh);
+        this.disposableResources.push(geo, material);
+        this.edgeVisuals.push({ routeId: id, material, baseOpacity, targetOpacity: baseOpacity });
+        noteEnd(from, curve.getPoint(0), kind);
+        noteEnd(to, curve.getPoint(1), kind);
+      }
+      // Small crisp solid junction dots at every arc↔spoke corner and T-junction fork.
+      const dotMat = new THREE.MeshBasicMaterial({
+        color: '#e8eff7',
+        transparent: true,
+        opacity: .88,
+        depthWrite: false,
+        toneMapped: false,
+      });
+      this.disposableResources.push(dotMat);
+      for (const entry of juncKinds.values()) {
+        const isCorner = entry.kinds.size >= 2;
+        const isFork = entry.deg >= 3;
+        if (!isCorner && !isFork) continue;
+        // Skip points that sit directly under a node center.
+        const onNode = nodes.some(n => Math.hypot(n.computedPosition[0] - entry.point.x, n.computedPosition[2] - entry.point.z) < .85);
+        if (onNode) continue;
+        const r = isFork ? .19 : .14;
+        const dotGeo = new THREE.CircleGeometry(r, 16);
+        dotGeo.rotateX(-Math.PI / 2);
+        const dot = new THREE.Mesh(dotGeo, dotMat);
+        dot.position.set(entry.point.x, -.20, entry.point.z);
+        dot.renderOrder = 3;
+        this.edgesGroup.add(dot);
+        this.disposableResources.push(dotGeo);
+      }
+    } else {
+      const isCyber = preset.edgeStyle === 'circuit';
+      for (const { id, curve } of this.routing.segments) {
+        const points = sampleRoute(curve);
+        const geo = new THREE.BufferGeometry().setFromPoints(points);
+        const baseOpacity = this.theme === 'minimal' ? .46 : .40;
+        const material = isCyber
+          ? new THREE.LineDashedMaterial({ color: preset.idleEdge, transparent: true, opacity: baseOpacity, depthWrite: false, toneMapped: false, dashSize: .55, gapSize: .35 })
+          : new THREE.LineBasicMaterial({ color: preset.idleEdge, transparent: true, opacity: baseOpacity, depthWrite: false, toneMapped: false });
+        const line = new THREE.Line(geo, material);
+        line.renderOrder = 1;
+        if (isCyber) line.computeLineDistances();
+        this.edgesGroup.add(line);
+        this.disposableResources.push(geo, material);
+        this.edgeVisuals.push({ routeId: id, material, baseOpacity, targetOpacity: baseOpacity });
+      }
     }
 
     this.updateOverviewFraming();
@@ -598,15 +685,17 @@ export class ProjectGraphScene {
 
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const preset = THEME_PRESETS[this.theme];
     const mat = new THREE.PointsMaterial({
-      color: ASTROLABE.guide,
+      color: preset.guide,
       size: 1.2,
       sizeAttenuation: false,
       transparent: true,
-      opacity: ASTROLABE.dust,
+      opacity: preset.dust,
       depthWrite: false,
     });
     this.starField = new THREE.Points(geo, mat);
+    this.starField.visible = preset.dust > 0;
     this.scene.add(this.starField);
   }
 
@@ -640,18 +729,20 @@ export class ProjectGraphScene {
   }
 
   private refreshVisualStates(): void {
-    const selection = this.selectedNodeId && this.rootId ? this.routing?.select(this.selectedNodeId) : undefined;
+    const preset = THEME_PRESETS[this.theme];
+    const activeId = this.selectedNodeId ?? this.hoveredNodeId;
+    const selection = activeId && this.rootId ? this.routing?.select(activeId) : undefined;
     this.routeIds = selection?.nodes ?? new Set();
-    if (this.selectedNodeId) this.routeIds.add(this.selectedNodeId);
+    if (activeId) this.routeIds.add(activeId);
     const routeEdges = selection?.segments ?? new Set<string>();
     for (const [id, visual] of this.nodeVisuals) {
       const selected = id === this.selectedNodeId;
       const hovered = id === this.hoveredNodeId;
       const onRoute = this.routeIds.has(id);
-      const relevant = !this.selectedNodeId || onRoute;
+      const relevant = !activeId || onRoute;
       visual.targetOpacity = selected || hovered ? 1 : relevant ? .98 : .48;
       visual.targetScale = visual.baseScale * (selected ? 1.20 : hovered ? 1.12 : 1);
-      visual.targetGlow = selected ? 1 : hovered ? .88 : onRoute ? .85 : relevant ? .72 : .33;
+      visual.targetGlow = preset.glow * (selected ? 1 : hovered ? .88 : onRoute ? .85 : relevant ? .72 : .33);
       visual.labelEl.classList.toggle('is-selected', selected);
       visual.labelEl.classList.toggle('is-hovered', hovered);
       visual.labelEl.classList.toggle('is-dimmed', !relevant);
@@ -660,28 +751,33 @@ export class ProjectGraphScene {
     for (const edge of this.edgeVisuals) {
       const active = routeEdges.has(edge.routeId);
       // The selected beam itself is drawn once, not atop each track.
-      edge.targetOpacity = active ? 0 : this.selectedNodeId ? .13 : edge.baseOpacity;
-      if (active) edge.material.opacity = 0;
+      edge.targetOpacity = active ? (selection?.curve ? 0 : .95) : activeId ? .13 : edge.baseOpacity;
+      if (active && selection?.curve) edge.material.opacity = 0;
     }
-    if (this.activeRouteId !== this.selectedNodeId) {
+    if (this.activeRouteId !== activeId) {
       this.clearActiveRoute();
-      this.activeRouteId = this.selectedNodeId;
+      this.activeRouteId = activeId;
       if (selection?.curve) {
         const curve = selection.curve;
-        const points = sampleRoute(curve);
-        const beam = new THREE.Mesh(routeRibbon(points, .12, true), new THREE.MeshBasicMaterial({
-          color: ASTROLABE.activeEdge, transparent: true, opacity: 0, depthWrite: false, toneMapped: false,
+        const points = sampleRoute(curve).map(p => p.clone().setY(-.24));
+        const hazePoints = points.map(p => p.clone().setY(-.26));
+        const beam = new THREE.Mesh(routeRibbon(points, this.theme === 'minimal' ? .09 : .12, true), new THREE.MeshBasicMaterial({
+          color: preset.activeEdge, transparent: true, opacity: 0, depthWrite: false, toneMapped: false,
         }));
-        const haze = new THREE.Mesh(routeRibbon(points, .29, true), new THREE.MeshBasicMaterial({
-          color: ASTROLABE.activeEdge, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
+        beam.renderOrder = 2;
+        const haze = new THREE.Mesh(routeRibbon(hazePoints, .29, true), new THREE.MeshBasicMaterial({
+          color: preset.activeEdge, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
         }));
+        haze.renderOrder = 2;
         const shimmer = new THREE.Sprite(new THREE.SpriteMaterial({
-          map: this.glowTexture, color: ASTROLABE.activeEdge, transparent: true, opacity: 0,
+          map: this.glowTexture, color: preset.activeEdge, transparent: true, opacity: 0,
           depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
         }));
         shimmer.scale.set(.85, .85, 1);
+        shimmer.renderOrder = 2;
         shimmer.visible = false;
-        this.edgesGroup.add(haze, beam, shimmer);
+        if (this.theme !== 'minimal') this.edgesGroup.add(haze, beam, shimmer);
+        else this.edgesGroup.add(beam);
         this.activeRoute = { curve, beam, haze, shimmer, length: curve.getLength() };
       }
     }
@@ -982,9 +1078,10 @@ export class ProjectGraphScene {
         const focused = selected || visual.data.id === this.hoveredNodeId;
         if (visual.data.status === 'in-progress') visual.coreMaterial.color.multiplyScalar(.65);
         const pulse = this.reducedMotion ? 1 : 1 + Math.sin(this.animationTime * 1.7 + visual.phase) * .09;
-        visual.haloMaterial.opacity = Math.min(1, visual.currentGlow * pulse);
-        visual.accentRingMaterial.opacity = focused ? Math.min(1, visual.currentGlow * 1.3) : visual.data.id === this.rootId ? .62 : 0;
-        visual.accentRingMaterial.color.set(focused ? ASTROLABE.activeEdge : visual.baseColor);
+        const preset = THEME_PRESETS[this.theme];
+        visual.haloMaterial.opacity = preset.glow > 0 ? Math.min(1, visual.currentGlow * pulse) : 0;
+        visual.accentRingMaterial.opacity = focused ? Math.min(1, Math.max(.65, visual.currentGlow * 1.3)) : visual.data.id === this.rootId ? .62 : 0;
+        visual.accentRingMaterial.color.set(focused ? preset.activeEdge : visual.baseColor);
         visual.haloMaterial.color.copy(visual.baseColor);
 
       }

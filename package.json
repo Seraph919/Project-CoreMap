@@ -1,7 +1,7 @@
 {
   "name": "project-graph-wc",
   "version": "1.0.0",
-  "description": "Interactive Astrolabe project graph Web Component built with Three.js and TypeScript.",
+  "description": "Interactive 42 project graph Web Component with 5 themes (Astrolabe, Holy Graph, RPG, Cyber, Minimal), built with Three.js and Shadow DOM.",
   "type": "module",
   "main": "./dist/project-graph.js",
   "module": "./dist/project-graph.js",
@@ -16,9 +16,18 @@
     "dist",
     "README.md"
   ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Seraph919/Project-CoreMap.git"
+  },
+  "homepage": "https://github.com/Seraph919/Project-CoreMap#readme",
+  "bugs": {
+    "url": "https://github.com/Seraph919/Project-CoreMap/issues"
+  },
   "scripts": {
     "dev": "vite --open /demo/index.html",
     "build": "tsc --noEmit && vite build",
+    "prepublishOnly": "npm test && npm run build",
     "preview": "vite preview --open /demo/index.html",
     "typecheck": "tsc --noEmit",
     "test:routes": "node tests/routes.test.mjs",

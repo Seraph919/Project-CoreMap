@@ -30,7 +30,13 @@ export const curricula = {
 };
 export type Curriculum = keyof typeof curricula;
 
-export function buildData(selected: ReadonlyMap<string, ProjectNode['status']>, custom: readonly ProjectNode[], curriculum: Curriculum = 'old'): ProjectGraphData {
+export function buildData(
+  selected: ReadonlyMap<string, ProjectNode['status']>,
+  custom: readonly ProjectNode[],
+  curriculum: Curriculum = 'old',
+  customEdges: readonly ProjectEdge[] = [],
+  removedEdges: readonly [string, string][] = [],
+): ProjectGraphData {
   const { catalogue, rings: catalogueRings, edges: templateEdges } = curricula[curriculum];
   const nodes = catalogueRings.flatMap(ring => catalogue.filter(node => node.ringId === ring.id && selected.has(node.id)))
     .map(node => ({ ...node, status: selected.get(node.id)! }));
@@ -51,11 +57,19 @@ export function buildData(selected: ReadonlyMap<string, ProjectNode['status']>, 
   const occupied = tiers.filter(tier => nodes.some(node => node.ringId === tier.id));
   const rings = occupied.map((tier, index) => ({ ...tier, radius: index * 4.8 }));
   const ids = new Set(nodes.map(node => node.id));
+  const pairId = (a: string, b: string) => a < b ? `${a}\0${b}` : `${b}\0${a}`;
+  const removed = new Set(removedEdges.map(([a, b]) => pairId(a, b)));
   const edges: ProjectEdge[] = [];
-  const attach = (from: string, to: string, via?: string[]) => {
-    if (from === to || edges.some(edge => edge.from === from && edge.to === to || edge.from === to && edge.to === from)) return;
-    edges.push({ from, to, label: 'Portfolio progression', ...(via?.length ? { via } : {}) });
+  const attach = (from: string, to: string, via?: string[], label = 'Portfolio progression', force = false) => {
+    if (from === to || !ids.has(from) || !ids.has(to)) return;
+    if (!force && removed.has(pairId(from, to))) return;
+    if (edges.some(edge => edge.from === from && edge.to === to || edge.from === to && edge.to === from)) return;
+    edges.push({ from, to, ...(label ? { label } : {}), ...(via?.length ? { via } : {}) });
   };
+  // User-defined custom edges take priority so their labels are preserved.
+  for (const edge of customEdges) {
+    attach(edge.from, edge.to, undefined, edge.label?.trim() || 'Portfolio progression', true);
+  }
   // The sample's external waypoints are hand-tuned to its specific layout.
   // Generated graphs reflow after selection, so only reuse local module traces;
   // the renderer finds the circular route to external projects automatically.

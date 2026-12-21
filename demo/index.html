@@ -8,7 +8,7 @@
 </head>
 <body>
   <main id="setup" class="shell">
-    <header class="brand"><svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 18a9 9 0 0 1 18 0M7 18a5 5 0 0 1 10 0M12 9v4"/><circle cx="12" cy="18" r="1.5"/></svg><span>Project Graph</span></header>
+    <header class="brand"><svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="url(#pg-brand-grad)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><defs><linearGradient id="pg-brand-grad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#FBCAB8"/><stop offset="18%" stop-color="#FBAB26"/><stop offset="35%" stop-color="#FB7003"/><stop offset="58%" stop-color="#FC0184"/><stop offset="80%" stop-color="#C801B9"/><stop offset="100%" stop-color="#9001D3"/></linearGradient></defs><path d="M3 18a9 9 0 0 1 18 0M7 18a5 5 0 0 1 10 0M12 9v4"/><circle cx="12" cy="18" r="1.5" fill="url(#pg-brand-grad)"/></svg><span>Project Graph</span></header>
     <section id="start" class="start view">
       <div class="intro">
         <h1>Create a project graph</h1>
@@ -49,6 +49,15 @@
             <div class="total"><strong id="total">0</strong><span>projects worked on</span></div>
             <div class="breakdown"><span><i class="dot core-dot"></i>42 projects</span><strong id="core-count">0</strong></div>
             <div class="breakdown"><span><i class="dot personal-dot"></i>Personal projects</span><strong id="personal-count">0</strong></div>
+            <label class="theme-picker">Graph style
+              <select id="builder-theme" aria-label="Graph style">
+                <option value="astrolabe">Astrolabe</option>
+                <option value="holy-graph">Holy Graph</option>
+                <option value="rpg">RPG Skill Wheel</option>
+                <option value="cyber">Cyber</option>
+                <option value="minimal">Minimal</option>
+              </select>
+            </label>
             <p class="hint" id="count-hint">C++ modules count as one project per group. Connections are generated automatically.</p>
             <p class="error" id="builder-error" role="alert" hidden></p>
             <button class="primary" id="generate" disabled>Generate graph</button>
@@ -58,6 +67,16 @@
             <div class="panel-heading"><div><h2>Custom projects</h2></div><button class="small-button" id="add-custom"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>Add</button></div>
             <div id="custom-list"></div>
             <p id="custom-empty" class="hint">No custom projects yet.</p>
+          </section>
+          <section class="panel connections">
+            <div class="panel-heading"><div><h2>Connections</h2></div><button class="small-button" id="add-edge" disabled><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>Add</button></div>
+            <div id="custom-edges-list"></div>
+            <p id="edges-empty" class="hint">Select two projects to add a link.</p>
+            <details id="auto-edges-details" hidden>
+              <summary id="auto-edges-summary">Default connections</summary>
+              <div id="auto-edges-list"></div>
+            </details>
+            <button type="button" class="text-button restore-edges" id="restore-edges" hidden>Restore removed defaults</button>
           </section>
         </aside>
       </div>
@@ -78,7 +97,21 @@
     </section>
   </main>
   <section id="graph-view" hidden aria-label="Generated project graph">
-    <nav class="graph-toolbar"><button class="secondary" id="edit-graph"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m10 6-6 6 6 6M4 12h16"/></svg>Edit data</button><button class="secondary" id="reset-graph">Reset view</button><button class="secondary" id="export-graph">Download JSON</button></nav>
+    <nav class="graph-toolbar">
+      <button class="secondary" id="edit-graph"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m10 6-6 6 6 6M4 12h16"/></svg>Edit data</button>
+      <div class="theme-switch" role="group" aria-label="Graph style">
+        <button type="button" data-theme-option="astrolabe" aria-pressed="true"><i class="swatch" style="--sw:#50b5ff"></i>Astrolabe</button>
+        <button type="button" data-theme-option="holy-graph" aria-pressed="false"><i class="swatch" style="--sw:#00babc"></i>Holy Graph</button>
+        <button type="button" data-theme-option="rpg" aria-pressed="false"><i class="swatch" style="--sw:#c9a46c"></i>RPG</button>
+        <button type="button" data-theme-option="cyber" aria-pressed="false"><i class="swatch" style="--sw:#37e5ff"></i>Cyber</button>
+        <button type="button" data-theme-option="minimal" aria-pressed="false"><i class="swatch" style="--sw:#925d42"></i>Minimal</button>
+      </div>
+      <div class="graph-actions">
+        <button class="secondary" id="reset-graph">Reset view</button>
+        <button class="secondary" id="copy-embed">Copy embed</button>
+        <button class="secondary" id="export-graph">Download JSON</button>
+      </div>
+    </nav>
     <div id="graph-mount"></div>
     <p id="graph-error" class="error" role="alert" hidden></p>
   </section>
@@ -90,10 +123,20 @@
       <label>Description<textarea name="description" rows="3" placeholder="What did you build?"></textarea></label>
       <label>Technologies<input name="technologies" placeholder="Java, Spring Boot, PostgreSQL" /></label>
       <label>Role<input name="role" placeholder="e.g. Backend developer" /></label>
-      <label>Repository URL <span class="optional">optional</span><input type="url" name="githubUrl" placeholder="https://github.com/..." /></label>
-      <label>Live URL <span class="optional">optional</span><input type="url" name="liveUrl" placeholder="https://..." /></label>
+      <label><span>Repository URL <span class="optional">optional</span></span><input type="url" name="githubUrl" placeholder="https://github.com/..." /></label>
+      <label><span>Live URL <span class="optional">optional</span></span><input type="url" name="liveUrl" placeholder="https://..." /></label>
       <p class="error" id="custom-error" role="alert" hidden></p>
       <div class="actions"><button type="button" class="secondary" id="cancel-custom">Cancel</button><button type="submit" class="primary" id="save-custom">Add project</button></div>
+    </form>
+  </dialog>
+  <dialog id="edge-dialog">
+    <form id="edge-form">
+      <div class="panel-heading"><h2>Add a connection</h2><button type="button" class="text-button" id="close-edge-dialog" aria-label="Close"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+      <label>From<select name="from" id="edge-from" required></select></label>
+      <label>To<select name="to" id="edge-to" required></select></label>
+      <label><span>Label <span class="optional">optional</span></span><input name="label" id="edge-label" maxlength="256" placeholder="e.g. Portfolio progression" /></label>
+      <p class="error" id="edge-error" role="alert" hidden></p>
+      <div class="actions"><button type="button" class="secondary" id="cancel-edge">Cancel</button><button type="submit" class="primary" id="save-edge">Add connection</button></div>
     </form>
   </dialog>
   <script type="module" src="./setup.ts"></script>

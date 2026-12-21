@@ -3,8 +3,10 @@ import { ProjectGraphElement } from './component';
 export { ProjectGraphElement };
 export { computeGraphLayout, formatCategoryLabel } from './layout';
 export { validateProjectData, parseProjectJson, serializeProjectJson } from './data';
+export { THEME_LIST, THEME_PRESETS, resolveThemeName } from './themes';
 export type {
   ComputedNode,
+  GraphThemeName,
   ProjectCategory,
   ProjectEdge,
   ProjectGraphData,

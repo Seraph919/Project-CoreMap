@@ -1,19 +1,26 @@
-import type { ProjectGraphData, ProjectNode } from '../src/types';
+import type { GraphThemeName, ProjectEdge, ProjectGraphData, ProjectNode } from '../src/types';
 import type { ProjectGraphElement } from '../src/component';
 import { countProjects } from '../src/layout';
 import { validateProjectData } from '../src/data';
+import { resolveThemeName } from '../src/themes';
 import { downloadProjectJson, readProjectFile } from './json-io';
 import { buildData, curricula, exampleData, parseData, safeUrl, type Curriculum } from './setup-data';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const button = (id: string) => $<HTMLButtonElement>(id);
 let curriculum: Curriculum = 'old';
+let selectedTheme: GraphThemeName = 'astrolabe';
 const selections = {
   old: new Map<string, ProjectNode['status']>(),
   new: new Map<string, ProjectNode['status']>(),
 };
+const customEdgesByCurriculum: Record<Curriculum, ProjectEdge[]> = { old: [], new: [] };
+const removedEdgesByCurriculum: Record<Curriculum, [string, string][]> = { old: [], new: [] };
 const currentSelection = () => selections[curriculum];
-const currentData = () => buildData(currentSelection(), custom, curriculum);
+const currentCustomEdges = () => customEdgesByCurriculum[curriculum];
+const currentRemovedEdges = () => removedEdgesByCurriculum[curriculum];
+const pairKey = (a: string, b: string) => a < b ? `${a}\0${b}` : `${b}\0${a}`;
+const currentData = () => buildData(currentSelection(), custom, curriculum, currentCustomEdges(), currentRemovedEdges());
 const custom: ProjectNode[] = [];
 let activeData: ProjectGraphData | null = null;
 let source: 'builder' | 'import' | 'start' = 'start';
@@ -44,6 +51,16 @@ function download(data: ProjectGraphData, errorId: string) {
   }
 }
 
+function applySelectedTheme(next: GraphThemeName) {
+  selectedTheme = resolveThemeName(next);
+  $<HTMLSelectElement>('builder-theme').value = selectedTheme;
+  $('graph-view').dataset.theme = selectedTheme;
+  document.querySelectorAll<HTMLButtonElement>('[data-theme-option]').forEach(el => {
+    el.setAttribute('aria-pressed', String(el.dataset.themeOption === selectedTheme));
+  });
+  if (graph) graph.setAttribute('theme', selectedTheme);
+}
+
 async function preview(data: ProjectGraphData, from: typeof source) {
   try { data = validateProjectData(data); }
   catch (error) {
@@ -52,6 +69,7 @@ async function preview(data: ProjectGraphData, from: typeof source) {
   }
   source = from; activeData = data;
   $('setup').hidden = true; $('graph-view').hidden = false;
+  applySelectedTheme(selectedTheme);
   showError('graph-error');
   $('graph-mount').replaceChildren();
   window.scrollTo(0, 0);
@@ -59,6 +77,7 @@ async function preview(data: ProjectGraphData, from: typeof source) {
     await import('../src/index');
     if ($('graph-view').hidden || activeData !== data) return;
     graph = document.createElement('project-graph');
+    graph.setAttribute('theme', selectedTheme);
     graph.addEventListener('project-graph-error', event => {
       showError('graph-error', (event as CustomEvent<{ message: string }>).detail.message);
     });
@@ -81,6 +100,89 @@ function updateSummary() {
   $('mobile-count').textContent = countProjects(nodes) + ' projects selected';
   button('mobile-generate').disabled = button('generate').disabled = button('export-builder').disabled = nodes.length === 0;
   button('select-all').textContent = selected.size === catalogue.length ? 'Clear all' : 'Select all';
+  renderConnections(nodes);
+}
+
+function renderConnections(activeNodes: readonly ProjectNode[]) {
+  const titleOf = new Map(activeNodes.map(n => [n.id, n.title]));
+  const customEdges = currentCustomEdges();
+  const removedEdges = currentRemovedEdges();
+  button('add-edge').disabled = activeNodes.length < 2;
+
+  const customList = $('custom-edges-list');
+  customList.replaceChildren();
+  const activeCustom = customEdges.filter(e => titleOf.has(e.from) && titleOf.has(e.to));
+  for (const edge of activeCustom) {
+    const item = document.createElement('div');
+    item.className = 'edge-item';
+    const meta = document.createElement('div');
+    meta.className = 'edge-meta';
+    const route = document.createElement('span');
+    route.className = 'edge-route';
+    route.textContent = `${titleOf.get(edge.from)} → ${titleOf.get(edge.to)}`;
+    meta.append(route);
+    if (edge.label) {
+      const lbl = document.createElement('span');
+      lbl.className = 'edge-label-text';
+      lbl.textContent = edge.label;
+      meta.append(lbl);
+    }
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'text-button';
+    remove.textContent = 'Remove';
+    remove.setAttribute('aria-label', `Remove connection ${titleOf.get(edge.from)} to ${titleOf.get(edge.to)}`);
+    remove.onclick = () => {
+      const idx = customEdges.indexOf(edge);
+      if (idx >= 0) customEdges.splice(idx, 1);
+      renderConnections(activeNodes);
+    };
+    item.append(meta, remove);
+    customList.append(item);
+  }
+
+  const empty = $('edges-empty');
+  if (activeNodes.length < 2) {
+    empty.textContent = 'Select two projects to add a link.';
+    empty.hidden = false;
+  } else if (activeCustom.length === 0) {
+    empty.textContent = 'No custom links yet.';
+    empty.hidden = false;
+  } else {
+    empty.hidden = true;
+  }
+
+  // Show auto-generated default edges so users can also remove defaults they don't want.
+  const customKeys = new Set(activeCustom.map(e => pairKey(e.from, e.to)));
+  const built = activeNodes.length >= 2 ? currentData().edges : [];
+  const autoEdges = built.filter(e => !customKeys.has(pairKey(e.from, e.to)));
+  const details = $('auto-edges-details');
+  details.hidden = autoEdges.length === 0;
+  $('auto-edges-summary').textContent = `Default connections (${autoEdges.length})`;
+  const autoList = $('auto-edges-list');
+  autoList.replaceChildren();
+  for (const edge of autoEdges) {
+    const item = document.createElement('div');
+    item.className = 'edge-item';
+    const meta = document.createElement('div');
+    meta.className = 'edge-meta';
+    const route = document.createElement('span');
+    route.className = 'edge-route';
+    route.textContent = `${titleOf.get(edge.from) ?? edge.from} → ${titleOf.get(edge.to) ?? edge.to}`;
+    meta.append(route);
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'text-button';
+    remove.textContent = 'Remove';
+    remove.setAttribute('aria-label', `Remove default connection ${route.textContent}`);
+    remove.onclick = () => {
+      removedEdges.push([edge.from, edge.to]);
+      renderConnections(activeNodes);
+    };
+    item.append(meta, remove);
+    autoList.append(item);
+  }
+  button('restore-edges').hidden = removedEdges.length === 0;
 }
 
 function renderCatalogue() {
@@ -183,6 +285,65 @@ form.addEventListener('submit', event => {
 button('add-custom').onclick = () => openCustom();
 button('close-dialog').onclick = button('cancel-custom').onclick = () => dialog.close();
 
+const edgeDialog = $<HTMLDialogElement>('edge-dialog');
+const edgeForm = $<HTMLFormElement>('edge-form');
+const edgeFrom = $<HTMLSelectElement>('edge-from');
+const edgeTo = $<HTMLSelectElement>('edge-to');
+const getActiveNodes = () => {
+  const { catalogue } = curricula[curriculum];
+  const selected = currentSelection();
+  return [...catalogue.filter(node => selected.has(node.id)), ...custom];
+};
+function openEdgeDialog() {
+  const nodes = getActiveNodes();
+  if (nodes.length < 2) return;
+  edgeForm.reset();
+  showError('edge-error');
+  edgeFrom.replaceChildren();
+  edgeTo.replaceChildren();
+  for (const node of nodes) {
+    edgeFrom.add(new Option(node.title, node.id));
+    edgeTo.add(new Option(node.title, node.id));
+  }
+  // Helpful default: select ft_printf -> minishell when both are present, otherwise first two.
+  const has = (id: string) => nodes.some(n => n.id === id);
+  if (has('ft_printf') && has('minishell')) {
+    edgeFrom.value = 'ft_printf';
+    edgeTo.value = 'minishell';
+  } else {
+    edgeTo.selectedIndex = 1;
+  }
+  edgeDialog.showModal();
+}
+edgeForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const from = edgeFrom.value;
+  const to = edgeTo.value;
+  const label = $<HTMLInputElement>('edge-label').value.trim();
+  if (!from || !to || from === to) return showError('edge-error', 'Select two different projects.');
+  const pair = pairKey(from, to);
+  const customEdges = currentCustomEdges();
+  const removedEdges = currentRemovedEdges();
+  const existsCustom = customEdges.some(e => pairKey(e.from, e.to) === pair);
+  if (existsCustom) return showError('edge-error', 'That custom connection already exists.');
+  const activeEdges = currentData().edges;
+  if (activeEdges.some(e => pairKey(e.from, e.to) === pair)) {
+    return showError('edge-error', 'Those two projects are already connected.');
+  }
+  // If user re-adds a previously removed default edge, un-remove it cleanly.
+  const remIdx = removedEdges.findIndex(([a, b]) => pairKey(a, b) === pair);
+  if (remIdx >= 0) removedEdges.splice(remIdx, 1);
+  customEdges.push({ from, to, ...(label ? { label } : {}) });
+  edgeDialog.close();
+  updateSummary();
+});
+button('add-edge').onclick = () => openEdgeDialog();
+button('close-edge-dialog').onclick = button('cancel-edge').onclick = () => edgeDialog.close();
+button('restore-edges').onclick = () => {
+  currentRemovedEdges().length = 0;
+  updateSummary();
+};
+
 button('choose-builder').onclick = () => show('builder');
 button('choose-import').onclick = () => show('import');
 document.querySelectorAll<HTMLButtonElement>('[data-home]').forEach(el => el.onclick = () => show('start'));
@@ -258,4 +419,25 @@ button('export-import').onclick = () => useImport(data => download(data, 'import
 button('edit-graph').onclick = () => show(source);
 button('reset-graph').onclick = () => graph?.resetView();
 button('export-graph').onclick = () => { if (activeData) download(activeData, 'graph-error'); };
+$<HTMLSelectElement>('builder-theme').addEventListener('change', event => {
+  applySelectedTheme((event.currentTarget as HTMLSelectElement).value as GraphThemeName);
+});
+document.querySelectorAll<HTMLButtonElement>('[data-theme-option]').forEach(el => {
+  el.addEventListener('click', () => applySelectedTheme(el.dataset.themeOption as GraphThemeName));
+});
+let copyTimer: number | undefined;
+button('copy-embed').onclick = async () => {
+  const themeAttr = selectedTheme === 'astrolabe' ? '' : ` theme="${selectedTheme}"`;
+  const snippet = `<script type="module" src="https://cdn.jsdelivr.net/npm/project-graph-wc/dist/project-graph.js"></script>\n<project-graph src="./projects.json"${themeAttr} style="height: 680px"></project-graph>`;
+  const btn = button('copy-embed');
+  try {
+    await navigator.clipboard.writeText(snippet);
+    btn.textContent = 'Copied!';
+  } catch {
+    btn.textContent = 'Copy failed';
+  }
+  window.clearTimeout(copyTimer);
+  copyTimer = window.setTimeout(() => { btn.textContent = 'Copy embed'; }, 1800);
+};
+applySelectedTheme(selectedTheme);
 renderCatalogue(); renderCustom(); updateSummary();

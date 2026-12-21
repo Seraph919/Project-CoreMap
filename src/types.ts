@@ -9,6 +9,8 @@ export type ProjectStatus = 'completed' | 'in-progress';
 
 export type ProjectCategory = 'core' | 'personal' | (string & {});
 
+export type GraphThemeName = 'astrolabe' | 'holy-graph' | 'rpg' | 'cyber' | 'minimal';
+
 /**
  * Concentric orbital ring rendered in the XZ plane for core/progression tiers.
  */

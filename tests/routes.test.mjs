@@ -9,8 +9,8 @@ const { outputFiles } = await build({
     contents: `
       export * from './demo/setup-data';
       export { computeGraphLayout, countProjects, findProjectRoute } from './src/layout';
-      export { buildProjectNetwork, sampleRoute, routeRibbon } from './src/theme-geometry';
-      export { ASTROLABE_CENTER_Z } from './src/themes';
+      export { buildProjectNetwork, buildSpiderWebNetwork, getInnerStartRadius, sampleRoute, routeRibbon } from './src/theme-geometry';
+      export { ASTROLABE_CENTER_Z, SPIDER_SPOKE_ANGLES } from './src/themes';
       export { Vector3, LineCurve3 } from 'three';
     `,
     resolveDir: process.cwd(),
@@ -19,7 +19,7 @@ const { outputFiles } = await build({
 });
 const {
   curricula, exampleData, buildData, parseData, computeGraphLayout, countProjects,
-  findProjectRoute, buildProjectNetwork, sampleRoute, routeRibbon, ASTROLABE_CENTER_Z,
+  findProjectRoute, buildProjectNetwork, buildSpiderWebNetwork, getInnerStartRadius, sampleRoute, routeRibbon, ASTROLABE_CENTER_Z, SPIDER_SPOKE_ANGLES,
   Vector3, LineCurve3,
 } = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].text).toString('base64'));
 
@@ -152,3 +152,108 @@ for (const [curriculum, definition] of Object.entries(curricula)) {
     }
   });
 }
+
+test('circular themes: outer-only 12-spoke spider web and polar-orthogonal routing', () => {
+  const wrapDelta = (a, b) => Math.abs(Math.atan2(Math.sin(b - a), Math.cos(b - a)));
+  const circleDatasets = [
+    exampleData,
+    buildData(select(curricula.old.catalogue.map(node => node.id)), [], 'old'),
+    buildData(select(curricula.new.catalogue.map(node => node.id)), [], 'new'),
+  ];
+  for (const data of circleDatasets) {
+    const nodes = computeGraphLayout(data, undefined, 'circle');
+    const rings = data.rings;
+    const outer = Math.max(4, ...nodes.map(n => n.orbitRadius ?? Math.hypot(n.computedPosition[0], n.computedPosition[2])));
+    const rInnerStart = getInnerStartRadius(rings, outer);
+    const network = buildSpiderWebNetwork(nodes, data.edges, rings);
+    const tracks = new Map(network.segments.map(s => [s.id, s]));
+    const radiusAt = point => Math.hypot(point.x, point.z);
+
+    for (const segment of network.segments) {
+      const a = segment.curve.getPoint(0), b = segment.curve.getPoint(1);
+      // ZERO lines or stubs inside the innermost circle.
+      assert(radiusAt(a) >= rInnerStart - .06, `Segment enters inner circle (${radiusAt(a)} < ${rInnerStart})`);
+      assert(radiusAt(b) >= rInnerStart - .06, `Segment enters inner circle (${radiusAt(b)} < ${rInnerStart})`);
+      if (segment.kind === 'spoke') {
+        assert(segment.curve instanceof LineCurve3);
+        const angle = Math.atan2(b.z, b.x);
+        const minSpokeDiff = Math.min(...SPIDER_SPOKE_ANGLES.map(s => wrapDelta(angle, s)));
+        assert(minSpokeDiff < .002, `Spoke not aligned to 12-spoke grid (diff=${minSpokeDiff})`);
+        const cross = Math.abs(a.x * b.z - b.x * a.z);
+        assert(cross < .001, 'Non-radial spoke in spider web');
+      } else {
+        assert(segment.curve.getPoints(16).every(p => Math.abs(radiusAt(p) - radiusAt(a)) < .001), 'Non-circular arc in spider web');
+      }
+    }
+
+    // Center node (Libft) must have ZERO connector lines drawn into it.
+    const center = nodes.find(n => (n.orbitRadius ?? Math.hypot(n.computedPosition[0], n.computedPosition[2])) < rInnerStart - .05);
+    if (center) {
+      const selCenter = network.select(center.id);
+      assert.equal(selCenter.segments.size, 0, 'Center node must have zero connected segments');
+      assert.equal(selCenter.curve, null, 'Center node must have no inner-circle route curve');
+    }
+
+    // Confirm deterministic placement, non-overlapping organic clusters, and broken linear towers.
+    const nodes2 = computeGraphLayout(data, undefined, 'circle');
+    assert.deepEqual(
+      nodes.map(n => n.computedPosition),
+      nodes2.map(n => n.computedPosition),
+      'Circular seeded layout must be deterministic across reloads',
+    );
+    const byId = new Map(nodes.map(n => [n.id, n]));
+    let maxSameSpokeChain = 0;
+    const clusters = new Map();
+    for (const node of nodes) {
+      if (node.cluster) {
+        const arr = clusters.get(node.cluster) ?? [];
+        arr.push(node);
+        clusters.set(node.cluster, arr);
+      }
+      const r = node.orbitRadius ?? Math.hypot(node.computedPosition[0], node.computedPosition[2]);
+      if (r < rInnerStart - .05) continue;
+      const a = Math.atan2(node.computedPosition[2], node.computedPosition[0]);
+      // Verify standard non-overflow nodes sit squarely on the 12-spoke contact grid.
+      if (!node.cluster || nodes.filter(o => o.cluster === node.cluster).sort((x, y) => x.id.localeCompare(y.id))[0].id === node.id) {
+        const ringCount = new Set(nodes.filter(o => o.ringId === node.ringId).map(o => o.cluster ?? o.id)).size;
+        if (ringCount <= SPIDER_SPOKE_ANGLES.length) {
+          const minSpokeDiff = Math.min(...SPIDER_SPOKE_ANGLES.map(s => wrapDelta(a, s)));
+          assert(minSpokeDiff < .005, `Node ${node.id} not seated on a spider-web spoke intersection (diff=${minSpokeDiff})`);
+        }
+      }
+    }
+    // Cluster satellites must maintain minimum spacing (organic non-overlapping constellation).
+    for (const [name, members] of clusters) {
+      for (let i = 0; i < members.length; i++) {
+        for (let j = i + 1; j < members.length; j++) {
+          const p = members[i].computedPosition, q = members[j].computedPosition;
+          const d = Math.hypot(p[0] - q[0], p[2] - q[2]);
+          assert(d >= 1.25, `Cluster ${name} overlap: ${members[i].id} ↔ ${members[j].id} = ${d.toFixed(2)}`);
+        }
+      }
+    }
+    // Check no spoke forms a vertical/diagonal tower of 3+ connected nodes on consecutive rings.
+    for (const edge of data.edges) {
+      const u = byId.get(edge.from), v = byId.get(edge.to);
+      if (!u || !v) continue;
+      const ru = u.orbitRadius ?? 0, rv = v.orbitRadius ?? 0;
+      if (ru < rInnerStart - .05 || rv < rInnerStart - .05 || Math.abs(ru - rv) < .1) continue;
+      const au = Math.atan2(u.computedPosition[2], u.computedPosition[0]);
+      const av = Math.atan2(v.computedPosition[2], v.computedPosition[0]);
+      if (wrapDelta(au, av) < .05) maxSameSpokeChain++;
+    }
+    assert(maxSameSpokeChain <= 2, `Too many cross-ring edges stacked on same spoke (${maxSameSpokeChain})`);
+
+    for (const node of nodes) {
+      const sel = network.select(node.id);
+      assert(sel.nodes.has(node.id));
+      for (const id of sel.segments) assert(tracks.has(id));
+      if (sel.curve) {
+        const pts = sampleRoute(sel.curve);
+        const geom = routeRibbon(pts, .12, true);
+        assert(geom.attributes.position.array.every(Number.isFinite));
+        geom.dispose();
+      }
+    }
+  }
+});

@@ -64,6 +64,20 @@ test('download and file-import round trip: old, new, partial and custom data', a
   }
 });
 
+test('custom and removed edges round-trip cleanly in buildData', () => {
+  const sel = new Map([['libft', 'completed'], ['ft_printf', 'completed'], ['push-swap', 'completed'], ['minishell', 'completed']]);
+  const withCustom = buildData(sel, [], 'old', [{ from: 'ft_printf', to: 'minishell', label: 'Direct link' }]);
+  assert(withCustom.edges.some(e => e.from === 'ft_printf' && e.to === 'minishell' && e.label === 'Direct link'));
+  assert.deepEqual(parseProjectJson(serializeProjectJson(withCustom)), validateProjectData(withCustom));
+
+  // Dangling custom edges referencing deselected projects are safely omitted.
+  const pruned = buildData(new Map([['libft', 'completed'], ['ft_printf', 'completed']]), [], 'old', [
+    { from: 'ft_printf', to: 'minishell', label: 'Should drop' },
+  ]);
+  assert(!pruned.edges.some(e => e.to === 'minishell'));
+  validateProjectData(pruned);
+});
+
 test('malformed JSON, invalid schema and unsafe geometry are rejected', async () => {
   const malformed = ['{ broken', '', 'null', '[]', '{}', '{"rings":[],"nodes":[],"edges":[]}', '{"rings":{},"nodes":[],"edges":[]}'];
   for (const text of malformed) assert.throws(() => parseProjectJson(text), Error);
