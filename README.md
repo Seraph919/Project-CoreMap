@@ -113,11 +113,11 @@ Open the [JSON Generator](https://seraph919.github.io/Project-CoreMap/) (or run 
 ### 2. Paste 2 lines of HTML
 
 ```html
-<script type="module" src="https://cdn.jsdelivr.net/npm/project-graph-wc/dist/project-graph.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/project-graph-wc@1.1.0/dist/project-graph.js"></script>
 <project-graph src="./projects.json" theme="astrolabe" style="height: 680px"></project-graph>
 ```
 
-> **Note:** Serve your site over `http://` or `https://` (browsers block `fetch('./projects.json')` when opening a file directly via `file://`). The jsDelivr CDN URL activates once `project-graph-wc` is published to npm — until then, use the local bundle below.
+> **Note:** Serve your site over `http://` or `https://` (browsers block `fetch('./projects.json')` when opening a file directly via `file://`).
 
 <details>
 <summary><strong>Local build / self-hosted embed</strong></summary>

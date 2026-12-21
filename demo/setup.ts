@@ -428,7 +428,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-theme-option]').forEach(el =
 let copyTimer: number | undefined;
 button('copy-embed').onclick = async () => {
   const themeAttr = selectedTheme === 'astrolabe' ? '' : ` theme="${selectedTheme}"`;
-  const snippet = `<script type="module" src="https://cdn.jsdelivr.net/npm/project-graph-wc/dist/project-graph.js"></script>\n<project-graph src="./projects.json"${themeAttr} style="height: 680px"></project-graph>`;
+  const snippet = `<script type="module" src="https://cdn.jsdelivr.net/npm/project-graph-wc@1.1.0/dist/project-graph.js"></script>\n<project-graph src="./projects.json"${themeAttr} style="height: 680px"></project-graph>`;
   const btn = button('copy-embed');
   try {
     await navigator.clipboard.writeText(snippet);
